@@ -13,12 +13,10 @@ class CategoryBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final categories = report.categories;
-    final highest = categories.first.total;
 
     return Column(
       children: [
-        for (final (:category, :total) in categories)
+        for (final (:category, :total) in report.categories)
           Padding(
             padding: const EdgeInsets.only(bottom: 18),
             child: Column(
@@ -28,34 +26,37 @@ class CategoryBars extends StatelessWidget {
                     Icon(category.icon, size: 22, color: scheme.primary),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        category.label,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
+                      child: Text.rich(
+                        TextSpan(
+                          text: category.label,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          children: [
+                            TextSpan(
+                              text:
+                                  '  ${(total / report.spent * 100).round()}%',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w400,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Text(
-                      '${(total / report.spent * 100).round()}%',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
                     Expanded(
-                      child: Align(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
                         alignment: Alignment.centerRight,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            Formatters.money(total),
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        child: Text(
+                          Formatters.money(total),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -63,7 +64,7 @@ class CategoryBars extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                ShareBar(share: total / highest, height: 12),
+                ShareBar(share: total / report.spent, height: 12),
               ],
             ),
           ),
