@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../utils/formatters.dart';
+import 'animated_number.dart';
+import 'engraved_pattern.dart';
 
 class SummaryCard extends StatelessWidget {
   const SummaryCard({
@@ -26,51 +28,72 @@ class SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: _background,
         borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x597A1F4B),
+            blurRadius: 32,
+            spreadRadius: -8,
+            offset: Offset(0, 16),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          const Text(
-            'Remaining balance',
-            style: TextStyle(color: _muted, fontSize: 15),
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              Formatters.money(balance),
-              key: const Key('balance'),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 48,
-                height: 1.2,
-                fontWeight: FontWeight.w800,
-              ),
+          const Positioned.fill(child: EngravedPattern()),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Remaining balance',
+                  style: TextStyle(color: _muted, fontSize: 15),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: AnimatedNumber(
+                    value: balance,
+                    builder: (context, value) => Text(
+                      Formatters.money(
+                        value == balance ? value : value.roundToDouble(),
+                      ),
+                      key: const Key('balance'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 48,
+                        height: 1.2,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _Amount(label: 'Income', amount: income),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _Amount(label: 'Expenses', amount: expenses),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Divider(height: 1, color: Color(0xFF9C4A71)),
+                const SizedBox(height: 8),
+                _BudgetSection(
+                  budget: budget,
+                  expenses: expenses,
+                  onEdit: onEditBudget,
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _Amount(label: 'Income', amount: income),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _Amount(label: 'Expenses', amount: expenses),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const Divider(height: 1, color: Color(0xFF9C4A71)),
-          const SizedBox(height: 8),
-          _BudgetSection(
-            budget: budget,
-            expenses: expenses,
-            onEdit: onEditBudget,
           ),
         ],
       ),
@@ -160,11 +183,14 @@ class _BudgetSection extends StatelessWidget {
           const SizedBox(height: 4),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
+            child: AnimatedNumber(
               value: (expenses / limit).clamp(0, 1).toDouble(),
-              minHeight: 8,
-              color: SummaryCard._accent,
-              backgroundColor: SummaryCard._track,
+              builder: (context, value) => LinearProgressIndicator(
+                value: value,
+                minHeight: 8,
+                color: SummaryCard._accent,
+                backgroundColor: SummaryCard._track,
+              ),
             ),
           ),
           const SizedBox(height: 12),

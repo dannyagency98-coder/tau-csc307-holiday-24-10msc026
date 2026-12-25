@@ -63,6 +63,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Add transaction')),
       body: SafeArea(
@@ -129,7 +130,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           _type,
                         ))
                           ChoiceChip(
-                            avatar: Icon(category.icon, size: 18),
+                            avatar: Icon(
+                              category.icon,
+                              size: 18,
+                              color: _category == category
+                                  ? scheme.onPrimary
+                                  : scheme.primary,
+                            ),
                             showCheckmark: false,
                             label: Text(category.label),
                             selected: _category == category,
