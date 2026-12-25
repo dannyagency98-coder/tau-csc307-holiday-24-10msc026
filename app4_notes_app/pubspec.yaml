@@ -2,7 +2,7 @@ name: app4_notes_app
 description: "Notes and task manager that works fully offline."
 publish_to: 'none'
 
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: ^3.14.4
