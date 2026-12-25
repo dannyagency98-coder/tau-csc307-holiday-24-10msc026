@@ -11,5 +11,5 @@ const currentStudent = Student(
       'local storage and clean app structure.',
   email: 'your.email@example.com',
   phone: '+234 800 000 0000',
-  github: 'your-github-handle',
+  github: 'dannyagency98-coder',
 );
