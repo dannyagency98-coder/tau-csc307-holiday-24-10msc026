@@ -21,13 +21,6 @@ class ProfileDetails extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          student.bio,
-          style: TextStyle(fontSize: 18, height: 1.5, color: scheme.onSurface),
-        ),
-        const SizedBox(height: 28),
-        ContactCard(student: student),
-        const SizedBox(height: 16),
         Card(
           child: SwitchListTile(
             value: isDarkMode,
@@ -42,6 +35,13 @@ class ProfileDetails extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 24),
+        Text(
+          student.bio,
+          style: TextStyle(fontSize: 18, height: 1.5, color: scheme.onSurface),
+        ),
+        const SizedBox(height: 24),
+        ContactCard(student: student),
       ],
     );
   }
