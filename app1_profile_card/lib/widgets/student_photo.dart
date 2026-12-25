@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -13,7 +13,7 @@ class StudentPhoto extends StatelessWidget {
     required this.radius,
   });
 
-  final String? photo;
+  final Uint8List? photo;
   final String initials;
   final double radius;
 
@@ -27,9 +27,7 @@ class StudentPhoto extends StatelessWidget {
       child: CircleAvatar(
         radius: radius - 5,
         backgroundColor: colors.deep,
-        foregroundImage: source == null
-            ? null
-            : MemoryImage(base64Decode(source)),
+        foregroundImage: source == null ? null : MemoryImage(source),
         child: Text(
           initials,
           textScaler: TextScaler.noScaling,

@@ -1,5 +1,4 @@
-import 'dart:convert';
-
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +27,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final _email = TextEditingController(text: widget.student.email);
   late final _phone = TextEditingController(text: widget.student.phone);
   late final _github = TextEditingController(text: widget.student.github);
-  late String? _photo = widget.student.photo;
+  late Uint8List? _photo = widget.student.photo;
 
   @override
   void dispose() {
@@ -58,7 +57,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      if (mounted) setState(() => _photo = base64Encode(bytes));
+      if (mounted) setState(() => _photo = bytes);
     } on Exception {
       messenger.showSnackBar(
         const SnackBar(content: Text('That photo could not be opened')),
@@ -78,7 +77,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         bio: _bio.text.trim(),
         email: _email.text.trim(),
         phone: _phone.text.trim(),
-        github: _github.text.trim(),
+        github: Validators.githubName(_github.text),
         photo: _photo,
       ),
     );
@@ -107,15 +106,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   children: [
                     _buildPhotoRow(),
                     const SizedBox(height: 28),
-                    _ProfileField('Full name', _name),
+                    _ProfileField('Full name', _name, maxLength: 50),
                     _ProfileField(
                       'Matric number',
                       _matric,
+                      maxLength: 20,
                       validator: Validators.matricNumber,
                     ),
                     _ProfileField('Department', _department),
-                    _ProfileField('Level', _level),
-                    _ProfileField('Bio', _bio, maxLines: 4),
+                    _ProfileField('Level', _level, maxLength: 20),
+                    _ProfileField('Bio', _bio, maxLines: 4, maxLength: 300),
                     _ProfileField(
                       'Email',
                       _email,
@@ -128,7 +128,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       validator: Validators.phone,
                       keyboardType: TextInputType.phone,
                     ),
-                    _ProfileField('GitHub', _github),
+                    _ProfileField(
+                      'GitHub',
+                      _github,
+                      validator: Validators.github,
+                    ),
                     const SizedBox(height: 8),
                     FilledButton(
                       onPressed: _save,
@@ -181,6 +185,7 @@ class _ProfileField extends StatelessWidget {
     this.validator = Validators.required,
     this.keyboardType,
     this.maxLines = 1,
+    this.maxLength = 80,
   });
 
   final String label;
@@ -188,6 +193,7 @@ class _ProfileField extends StatelessWidget {
   final FormFieldValidator<String> validator;
   final TextInputType? keyboardType;
   final int maxLines;
+  final int maxLength;
 
   @override
   Widget build(BuildContext context) {
@@ -200,6 +206,7 @@ class _ProfileField extends StatelessWidget {
         keyboardType: keyboardType,
         minLines: 1,
         maxLines: maxLines,
+        inputFormatters: [LengthLimitingTextInputFormatter(maxLength)],
         decoration: InputDecoration(labelText: label),
       ),
     );

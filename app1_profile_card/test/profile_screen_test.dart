@@ -1,3 +1,9 @@
+import 'package:app1_profile_card/utils/validators.dart';
+import 'package:app1_profile_card/models/student.dart';
+
+import 'dart:typed_data';
+import 'dart:convert';
+
 import 'package:app1_profile_card/app.dart';
 import 'package:app1_profile_card/data/student_data.dart';
 import 'package:app1_profile_card/models/card_design.dart';
@@ -108,6 +114,30 @@ void main() {
     expect(lines, contains('FN:Adhazor Daniel'));
     expect(lines, contains('TEL;TYPE=CELL:+2349012940205'));
     expect(lines, contains('TITLE:Computer Science\\, 300 Level'));
+  });
+
+  test('keeps the photo and reads awkward names safely', () {
+    final photo = Uint8List.fromList([1, 2, 3]);
+    final json = {...defaultStudent.toJson(), 'photo': base64Encode(photo)};
+    expect(Student.fromJson(json).photo, photo);
+    expect(Student.fromJson(json).toJson()['photo'], base64Encode(photo));
+
+    final named = Student.fromJson({
+      ...json,
+      'fullName': ' ada  \u{1F600}bisi ',
+    });
+    expect(named.initials, 'A\u{1F600}');
+  });
+
+  test('checks phone numbers and tidies GitHub links', () {
+    expect(Validators.phone('+234 901 294 0205'), isNull);
+    expect(Validators.phone('0801-234-5678'), isNull);
+    expect(Validators.phone('-------'), isNotNull);
+    for (final input in ['ada', '@ada', 'https://github.com/ada/']) {
+      expect(Validators.github(input), isNull);
+      expect(Validators.githubName(input), 'ada');
+    }
+    expect(Validators.github('two words'), isNotNull);
   });
 
   for (final size in const [Size(320, 568), Size(844, 390), Size(1280, 800)]) {

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 class Student {
   const Student({
     required this.fullName,
@@ -21,7 +24,10 @@ class Student {
       email: json['email'] as String,
       phone: json['phone'] as String,
       github: json['github'] as String,
-      photo: json['photo'] as String?,
+      photo: switch (json['photo']) {
+        final String source => base64Decode(source),
+        _ => null,
+      },
     );
   }
 
@@ -33,7 +39,7 @@ class Student {
   final String email;
   final String phone;
   final String github;
-  final String? photo;
+  final Uint8List? photo;
 
   String get initials {
     return fullName
@@ -41,11 +47,12 @@ class Student {
         .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
         .take(2)
-        .map((part) => part[0].toUpperCase())
+        .map((part) => String.fromCharCode(part.runes.first).toUpperCase())
         .join();
   }
 
   Map<String, dynamic> toJson() {
+    final image = photo;
     return {
       'fullName': fullName,
       'matricNumber': matricNumber,
@@ -55,7 +62,7 @@ class Student {
       'email': email,
       'phone': phone,
       'github': github,
-      'photo': photo,
+      'photo': image == null ? null : base64Encode(image),
     };
   }
 }
