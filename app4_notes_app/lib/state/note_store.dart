@@ -46,11 +46,24 @@ class NoteStore extends ChangeNotifier {
   }
 
   Future<void> togglePinned(Note note) {
-    return save(note.copyWith(isPinned: !note.isPinned));
+    return _update(
+      note.id,
+      (current) => current.copyWith(isPinned: !current.isPinned),
+    );
   }
 
   Future<void> toggleDone(Note note) {
-    return save(note.copyWith(isDone: !note.isDone));
+    return _update(
+      note.id,
+      (current) => current.copyWith(isDone: !current.isDone),
+    );
+  }
+
+  Future<void> _update(String id, Note Function(Note current) change) async {
+    final index = _notes.indexWhere((note) => note.id == id);
+    if (index == -1) return;
+    _notes[index] = change(_notes[index]);
+    await _commit();
   }
 
   Future<void> _commit() async {

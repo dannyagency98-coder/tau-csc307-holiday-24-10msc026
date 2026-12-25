@@ -1,0 +1,117 @@
+import 'package:app4_notes_app/app.dart';
+import 'package:app4_notes_app/services/note_storage.dart';
+import 'package:app4_notes_app/state/note_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> openApp(WidgetTester tester) async {
+  final store = NoteStore(NoteStorage());
+  await store.load();
+  await tester.pumpWidget(OfflineNotesApp(key: UniqueKey(), store: store));
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> addNote(WidgetTester tester, String title, String body) async {
+  await tester.tap(find.byType(FloatingActionButton));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('title-input')), title);
+  await tester.enterText(find.byKey(const Key('body-input')), body);
+  await tapVisible(tester, find.text('Save note'));
+}
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('creates a note that survives a restart', (tester) async {
+    await openApp(tester);
+    expect(find.text('No notes yet'), findsOneWidget);
+    await addNote(tester, 'Exam plan', 'Revise Flutter');
+
+    await openApp(tester);
+    expect(find.text('Exam plan'), findsOneWidget);
+    expect(find.text('Revise Flutter'), findsOneWidget);
+  });
+
+  testWidgets('edits, deletes and restores a note', (tester) async {
+    await openApp(tester);
+    await addNote(tester, 'Exam plan', 'Revise Flutter');
+
+    await tester.tap(find.text('Exam plan'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('title-input')), 'New plan');
+    await tapVisible(tester, find.text('Save note'));
+    expect(find.text('New plan'), findsOneWidget);
+
+    await tester.tap(find.text('New plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete note'));
+    await tester.pumpAndSettle();
+    expect(find.text('New plan'), findsNothing);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('New plan'), findsOneWidget);
+  });
+
+  testWidgets('searches while typing', (tester) async {
+    await openApp(tester);
+    await addNote(tester, 'Exam plan', 'Revise Flutter');
+    await addNote(tester, 'Shopping', 'Rice and tomatoes');
+
+    await tester.enterText(find.byKey(const Key('search-input')), 'tomato');
+    await tester.pump();
+    expect(find.text('Shopping'), findsOneWidget);
+    expect(find.text('Exam plan'), findsNothing);
+  });
+
+  testWidgets('marks notes as done and pinned', (tester) async {
+    await openApp(tester);
+    await addNote(tester, 'Exam plan', '');
+    await tester.tap(find.byType(Checkbox));
+    await tester.tap(find.byTooltip('Pin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Done 1'), findsOneWidget);
+    expect(find.text('Pinned 1'), findsOneWidget);
+  });
+
+  testWidgets('warns before discarding changes', (tester) async {
+    await openApp(tester);
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('title-input')), 'Draft');
+    await tester.pump();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.text('No notes yet'), findsOneWidget);
+  });
+
+  for (final size in const [Size(320, 568), Size(844, 390), Size(1280, 800)]) {
+    testWidgets('fits ${size.width}x${size.height} with large text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await openApp(tester);
+      await addNote(tester, 'A long title for a small screen', 'Body text');
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
