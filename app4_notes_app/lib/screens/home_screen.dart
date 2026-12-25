@@ -183,6 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onTap: () => _openEditor(note),
       onToggleDone: () => _store.toggleDone(note),
       onTogglePinned: () => _store.togglePinned(note),
+      onToggleItem: (index) => _store.toggleItem(note, index),
     );
   }
 }

@@ -59,6 +59,10 @@ class NoteStore extends ChangeNotifier {
     );
   }
 
+  Future<void> toggleItem(Note note, int index) {
+    return _update(note.id, (current) => current.withItemToggled(index));
+  }
+
   Future<void> _update(String id, Note Function(Note current) change) async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;

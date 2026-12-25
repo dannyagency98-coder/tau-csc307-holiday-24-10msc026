@@ -2,6 +2,7 @@ import 'package:app4_notes_app/app.dart';
 import 'package:app4_notes_app/models/note_color.dart';
 import 'package:app4_notes_app/services/note_storage.dart';
 import 'package:app4_notes_app/state/note_store.dart';
+import 'package:app4_notes_app/widgets/checklist_editor.dart';
 import 'package:app4_notes_app/widgets/note_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,6 +73,26 @@ void main() {
 
     final card = tester.widget<NoteCard>(find.byType(NoteCard));
     expect(card.note.color, NoteColor.mint);
+  });
+
+  testWidgets('adds a checklist and ticks it from the card', (tester) async {
+    await openApp(tester);
+    await tester.tap(find.text('New note'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('title-input')), 'Shopping');
+    await tapVisible(tester, find.text('Add item'));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(ChecklistEditor),
+        matching: find.byType(TextField),
+      ),
+      'Rice',
+    );
+    await tapVisible(tester, find.text('Save note'));
+
+    await tapVisible(tester, find.text('Rice'));
+    final card = tester.widget<NoteCard>(find.byType(NoteCard));
+    expect(card.note.checklist.single.isDone, isTrue);
   });
 
   testWidgets('searches while typing', (tester) async {

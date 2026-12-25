@@ -1,3 +1,4 @@
+import 'checklist_item.dart';
 import 'note_color.dart';
 
 class Note {
@@ -8,6 +9,7 @@ class Note {
     required this.createdAt,
     required this.updatedAt,
     this.color = NoteColor.butter,
+    this.checklist = const [],
     this.isPinned = false,
     this.isDone = false,
   });
@@ -16,6 +18,7 @@ class Note {
     required String title,
     required String body,
     NoteColor color = NoteColor.butter,
+    List<ChecklistItem> checklist = const [],
     bool isPinned = false,
   }) {
     final now = DateTime.now();
@@ -26,6 +29,7 @@ class Note {
       createdAt: now,
       updatedAt: now,
       color: color,
+      checklist: checklist,
       isPinned: isPinned,
     );
   }
@@ -38,6 +42,9 @@ class Note {
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       color: NoteColor.fromName(json['color'] as String?),
+      checklist: (json['checklist'] as List<dynamic>? ?? [])
+          .map((item) => ChecklistItem.fromJson(item as Map<String, dynamic>))
+          .toList(),
       isPinned: json['isPinned'] as bool? ?? false,
       isDone: json['isDone'] as bool? ?? false,
     );
@@ -49,6 +56,7 @@ class Note {
   final DateTime createdAt;
   final DateTime updatedAt;
   final NoteColor color;
+  final List<ChecklistItem> checklist;
   final bool isPinned;
   final bool isDone;
 
@@ -57,6 +65,7 @@ class Note {
     String? body,
     DateTime? updatedAt,
     NoteColor? color,
+    List<ChecklistItem>? checklist,
     bool? isPinned,
     bool? isDone,
   }) {
@@ -67,6 +76,7 @@ class Note {
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       color: color ?? this.color,
+      checklist: checklist ?? this.checklist,
       isPinned: isPinned ?? this.isPinned,
       isDone: isDone ?? this.isDone,
     );
@@ -75,7 +85,17 @@ class Note {
   bool contains(String query) {
     final term = query.trim().toLowerCase();
     return title.toLowerCase().contains(term) ||
-        body.toLowerCase().contains(term);
+        body.toLowerCase().contains(term) ||
+        checklist.any((item) => item.text.toLowerCase().contains(term));
+  }
+
+  Note withItemToggled(int index) {
+    return copyWith(
+      checklist: [
+        for (final (position, item) in checklist.indexed)
+          position == index ? item.copyWith(isDone: !item.isDone) : item,
+      ],
+    );
   }
 
   Map<String, dynamic> toJson() {
@@ -86,6 +106,7 @@ class Note {
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       'color': color.name,
+      'checklist': checklist.map((item) => item.toJson()).toList(),
       'isPinned': isPinned,
       'isDone': isDone,
     };

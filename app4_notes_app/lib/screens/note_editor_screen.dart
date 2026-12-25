@@ -1,10 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/checklist_item.dart';
 import '../models/note.dart';
 import '../models/note_color.dart';
 import '../theme/app_theme.dart';
 import '../utils/timestamp.dart';
+import '../widgets/checklist_editor.dart';
 import '../widgets/color_picker.dart';
 
 class NoteEditorResult {
@@ -29,12 +31,37 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   final _formKey = GlobalKey<FormState>();
   late final _titleController = TextEditingController(text: widget.note?.title);
   late final _bodyController = TextEditingController(text: widget.note?.body);
+  late final _checklist = [
+    for (final item in widget.note?.checklist ?? const <ChecklistItem>[])
+      ChecklistDraft(item: item),
+  ];
   late var _color = widget.note?.color ?? NoteColor.butter;
   late var _isPinned = widget.note?.isPinned ?? false;
+
+  List<ChecklistItem> get _items {
+    return _checklist
+        .map((draft) => draft.toItem())
+        .where((item) => item.text.isNotEmpty)
+        .toList();
+  }
+
+  bool get _checklistChanged {
+    final original = widget.note?.checklist ?? const [];
+    final current = _items;
+    if (original.length != current.length) return true;
+    for (var i = 0; i < current.length; i++) {
+      if (original[i].text != current[i].text ||
+          original[i].isDone != current[i].isDone) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   bool get _hasChanges {
     return _titleController.text != (widget.note?.title ?? '') ||
         _bodyController.text != (widget.note?.body ?? '') ||
+        _checklistChanged ||
         _color != (widget.note?.color ?? NoteColor.butter) ||
         _isPinned != (widget.note?.isPinned ?? false);
   }
@@ -43,7 +70,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   void dispose() {
     _titleController.dispose();
     _bodyController.dispose();
+    for (final draft in _checklist) {
+      draft.dispose();
+    }
     super.dispose();
+  }
+
+  void _addItem() {
+    final draft = ChecklistDraft();
+    setState(() => _checklist.add(draft));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) draft.focusNode.requestFocus();
+    });
+  }
+
+  void _removeItem(ChecklistDraft draft) {
+    setState(() => _checklist.remove(draft));
+    WidgetsBinding.instance.addPostFrameCallback((_) => draft.dispose());
   }
 
   void _save() {
@@ -55,6 +98,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           title: title,
           body: body,
           color: _color,
+          checklist: _items,
           isPinned: _isPinned,
           updatedAt: DateTime.now(),
         ) ??
@@ -62,6 +106,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           title: title,
           body: body,
           color: _color,
+          checklist: _items,
           isPinned: _isPinned,
         );
     Navigator.pop(context, NoteEditorResult.saved(note));
@@ -192,7 +237,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               key: const Key('body-input'),
               controller: _bodyController,
               onChanged: (_) => setState(() {}),
-              minLines: 8,
+              minLines: 2,
               maxLines: null,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
@@ -203,6 +248,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 height: 1.5,
               ),
               decoration: _plainDecoration('Start writing'),
+            ),
+            const SizedBox(height: 12),
+            ChecklistEditor(
+              drafts: _checklist,
+              onChanged: () => setState(() {}),
+              onAdd: _addItem,
+              onRemove: _removeItem,
             ),
           ],
         ),

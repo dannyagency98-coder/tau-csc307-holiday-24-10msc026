@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/note.dart';
 import '../theme/app_theme.dart';
 import '../utils/timestamp.dart';
+import 'checklist_preview.dart';
 
 class NoteCard extends StatelessWidget {
   const NoteCard({
@@ -12,12 +13,14 @@ class NoteCard extends StatelessWidget {
     required this.onTap,
     required this.onToggleDone,
     required this.onTogglePinned,
+    required this.onToggleItem,
   });
 
   final Note note;
   final VoidCallback onTap;
   final VoidCallback onToggleDone;
   final VoidCallback onTogglePinned;
+  final ValueChanged<int> onToggleItem;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +84,11 @@ class NoteCard extends StatelessWidget {
                     height: 1.4,
                   ),
                 ),
+              ),
+            if (note.checklist.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: ChecklistPreview(note: note, onToggle: onToggleItem),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),

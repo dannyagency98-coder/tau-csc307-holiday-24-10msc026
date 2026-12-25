@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/note.dart';
+import 'checklist_preview.dart';
 
 class NoteWall extends StatelessWidget {
   const NoteWall({super.key, required this.notes, required this.cardBuilder});
@@ -17,7 +20,9 @@ class NoteWall extends StatelessWidget {
       0,
       note.isDone ? 2 : 8,
     );
-    return (note.title.length / 13).ceil() + bodyLines + 4;
+    final listLines =
+        math.min(note.checklist.length, ChecklistPreview.maxItems) * 2;
+    return (note.title.length / 13).ceil() + bodyLines + listLines + 4;
   }
 
   List<List<Note>> _arrange(int columnCount) {

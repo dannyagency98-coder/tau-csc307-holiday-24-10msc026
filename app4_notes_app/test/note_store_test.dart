@@ -1,3 +1,4 @@
+import 'package:app4_notes_app/models/checklist_item.dart';
 import 'package:app4_notes_app/models/note.dart';
 import 'package:app4_notes_app/models/note_color.dart';
 import 'package:app4_notes_app/models/note_filter.dart';
@@ -44,6 +45,20 @@ void main() {
       color: NoteColor.mint,
     );
     expect(Note.fromJson(original.toJson()).toJson(), original.toJson());
+  });
+
+  test('ticks a checklist item and finds notes by item', () async {
+    await store.save(
+      reading.copyWith(checklist: const [ChecklistItem(text: 'Refactoring')]),
+    );
+    await store.toggleItem(reading, 0);
+    final found = store.search(query: 'refactor').single;
+    expect(found.checklist.single.isDone, isTrue);
+
+    final reopened = NoteStore(NoteStorage());
+    await reopened.load();
+    final saved = reopened.search(query: 'refactor').single;
+    expect(saved.checklist.single.isDone, isTrue);
   });
 
   test('older notes without a colour use the default', () {
