@@ -1,4 +1,5 @@
 import 'package:app3_expense_tracker/models/ledger_entry.dart';
+import 'package:app3_expense_tracker/models/savings_goal.dart';
 import 'package:app3_expense_tracker/models/transaction.dart';
 import 'package:app3_expense_tracker/models/transaction_filter.dart';
 import 'package:app3_expense_tracker/services/budget_storage.dart';
@@ -97,6 +98,16 @@ void main() {
     );
     expect(november.isEmpty, isTrue);
     expect(november.largestExpense, isNull);
+  });
+
+  test('keeps the savings goal after a restart', () async {
+    await store.setGoal(
+      const SavingsGoal(name: 'Laptop', target: 50000, saved: 12500),
+    );
+    final reopened = BudgetStore(BudgetStorage());
+    await reopened.load();
+    expect(reopened.goal?.progress, 0.25);
+    expect(reopened.goal?.remaining, 37500);
   });
 
   test('keeps data after a restart', () async {

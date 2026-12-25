@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/month_report.dart';
+import '../models/savings_goal.dart';
 import '../models/transaction.dart';
 import '../models/transaction_filter.dart';
 import '../services/budget_storage.dart';
@@ -11,11 +12,14 @@ class BudgetStore extends ChangeNotifier {
   final BudgetStorage _storage;
   final List<Transaction> _transactions = [];
   double? _budget;
+  SavingsGoal? _goal;
   bool _isLoading = true;
 
   bool get isLoading => _isLoading;
 
   double? get budget => _budget;
+
+  SavingsGoal? get goal => _goal;
 
   bool get isEmpty => _transactions.isEmpty;
 
@@ -38,6 +42,7 @@ class BudgetStore extends ChangeNotifier {
   Future<void> load() async {
     _transactions.addAll(await _storage.loadTransactions());
     _budget = await _storage.loadBudget();
+    _goal = await _storage.loadGoal();
     _sort();
     _isLoading = false;
     notifyListeners();
@@ -78,6 +83,12 @@ class BudgetStore extends ChangeNotifier {
     _budget = budget;
     notifyListeners();
     await _storage.saveBudget(budget);
+  }
+
+  Future<void> setGoal(SavingsGoal? goal) async {
+    _goal = goal;
+    notifyListeners();
+    await _storage.saveGoal(goal);
   }
 
   void _sort() {

@@ -12,6 +12,7 @@ import '../widgets/category_tiles.dart';
 import '../widgets/ledger_rows.dart';
 import '../widgets/type_selector.dart';
 import 'report_screen.dart';
+import 'savings_screen.dart';
 import 'transaction_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -48,6 +49,13 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.push<void>(
       context,
       MaterialPageRoute(builder: (_) => ReportScreen(store: _store)),
+    );
+  }
+
+  void _openSavings() {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => SavingsScreen(store: _store)),
     );
   }
 
@@ -146,6 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedDay: _filter.day,
         onDaySelected: (day) => _setFilter(TransactionFilter(day: day)),
         onEditBudget: _editBudget,
+        onOpenSavings: _openSavings,
       ),
     );
   }

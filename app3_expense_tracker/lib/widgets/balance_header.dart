@@ -4,6 +4,7 @@ import '../state/budget_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import 'animated_number.dart';
+import 'header_tile.dart';
 import 'week_chart.dart';
 
 class BalanceHeader extends StatelessWidget {
@@ -13,12 +14,14 @@ class BalanceHeader extends StatelessWidget {
     required this.selectedDay,
     required this.onDaySelected,
     required this.onEditBudget,
+    required this.onOpenSavings,
   });
 
   final BudgetStore store;
   final DateTime? selectedDay;
   final ValueChanged<DateTime?> onDaySelected;
   final VoidCallback onEditBudget;
+  final VoidCallback onOpenSavings;
 
   @override
   Widget build(BuildContext context) {
@@ -75,13 +78,63 @@ class BalanceHeader extends StatelessWidget {
             onSelected: onDaySelected,
           ),
           const SizedBox(height: 16),
-          _BudgetMeter(
-            budget: store.budget,
-            spent: store.totalExpenses,
-            onEdit: onEditBudget,
-          ),
+          _buildTiles(),
         ],
       ),
+    );
+  }
+
+  Widget _buildTiles() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: _buildBudgetTile()),
+        const SizedBox(width: 12),
+        Expanded(child: _buildGoalTile()),
+      ],
+    );
+  }
+
+  Widget _buildBudgetTile() {
+    final limit = store.budget;
+    if (limit == null) {
+      return HeaderTile(
+        icon: Icons.speed_rounded,
+        title: 'Set a budget',
+        detail: 'Limit your spending',
+        progress: null,
+        onTap: onEditBudget,
+      );
+    }
+    final left = limit - store.totalExpenses;
+    return HeaderTile(
+      icon: Icons.speed_rounded,
+      title: left >= 0
+          ? '${Formatters.money(left)} left'
+          : '${Formatters.money(-left)} over',
+      detail: 'of ${Formatters.money(limit)} budget',
+      progress: store.totalExpenses / limit,
+      onTap: onEditBudget,
+    );
+  }
+
+  Widget _buildGoalTile() {
+    final goal = store.goal;
+    if (goal == null) {
+      return HeaderTile(
+        icon: Icons.savings_rounded,
+        title: 'Set a goal',
+        detail: 'Start saving',
+        progress: null,
+        onTap: onOpenSavings,
+      );
+    }
+    return HeaderTile(
+      icon: Icons.savings_rounded,
+      title: '${Formatters.money(goal.saved)} saved',
+      detail: goal.name,
+      progress: goal.progress,
+      onTap: onOpenSavings,
     );
   }
 }
@@ -123,81 +176,6 @@ class _Flow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _BudgetMeter extends StatelessWidget {
-  const _BudgetMeter({
-    required this.budget,
-    required this.spent,
-    required this.onEdit,
-  });
-
-  final double? budget;
-  final double spent;
-  final VoidCallback onEdit;
-
-  String _status(double limit) {
-    final left = limit - spent;
-    return left >= 0
-        ? '${Formatters.money(left)} left of ${Formatters.money(limit)} budget'
-        : '${Formatters.money(-left)} over your ${Formatters.money(limit)} budget';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final limit = budget;
-    return Material(
-      color: AppColors.plumDeep,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onEdit,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      limit == null ? 'Set a spending budget' : _status(limit),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Icon(
-                    limit == null ? Icons.add_rounded : Icons.edit_rounded,
-                    color: AppColors.peach,
-                    size: 20,
-                  ),
-                ],
-              ),
-              if (limit != null) ...[
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: AnimatedNumber(
-                    value: (spent / limit).clamp(0, 1).toDouble(),
-                    builder: (context, value) => LinearProgressIndicator(
-                      value: value,
-                      minHeight: 8,
-                      color: AppColors.peach,
-                      backgroundColor: AppColors.plum,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

@@ -124,11 +124,33 @@ void main() {
 
   testWidgets('sets a budget', (tester) async {
     await startApp(tester);
-    await tapVisible(tester, find.text('Set a spending budget'));
+    await tapVisible(tester, find.text('Set a budget'));
     await tester.enterText(find.byKey(const Key('budget-input')), '30000');
     await tester.tap(find.text('Save budget'));
     await tester.pumpAndSettle();
-    expect(find.text('₦30,000 left of ₦30,000 budget'), findsOneWidget);
+    expect(find.text('₦30,000 left'), findsOneWidget);
+    expect(find.text('of ₦30,000 budget'), findsOneWidget);
+  });
+
+  testWidgets('saves towards a goal', (tester) async {
+    await startApp(tester);
+    await tapVisible(tester, find.text('Set a goal'));
+    await tester.enterText(find.byKey(const Key('goal-name')), 'New laptop');
+    await tester.enterText(find.byKey(const Key('goal-target')), '50000');
+    await tapVisible(tester, find.text('Save goal'));
+
+    await tester.enterText(find.byKey(const Key('goal-amount')), '20000');
+    await tapVisible(tester, find.text('Add money'));
+    expect(find.text('₦30,000 to go'), findsOneWidget);
+    expect(find.text('40%'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('goal-amount')), '30000');
+    await tapVisible(tester, find.text('Take money out'));
+    expect(find.text('You have ₦20,000 saved'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('₦20,000 saved'), findsOneWidget);
   });
 
   for (final size in const [Size(320, 568), Size(844, 390), Size(1280, 800)]) {
@@ -146,6 +168,13 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.byTooltip('Monthly report'));
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Set a goal'));
+      await tester.enterText(find.byKey(const Key('goal-name')), 'Laptop');
+      await tester.enterText(find.byKey(const Key('goal-target')), '900000');
+      await tapVisible(tester, find.text('Save goal'));
       expect(tester.takeException(), isNull);
     });
   }
