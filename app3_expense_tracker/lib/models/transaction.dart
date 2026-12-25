@@ -57,6 +57,8 @@ class Transaction {
 
   bool get isIncome => type == TransactionType.income;
 
+  double get signedAmount => isIncome ? amount : -amount;
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,

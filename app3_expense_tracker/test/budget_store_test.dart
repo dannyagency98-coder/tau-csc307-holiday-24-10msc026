@@ -1,3 +1,4 @@
+import 'package:app3_expense_tracker/models/ledger_entry.dart';
 import 'package:app3_expense_tracker/models/transaction.dart';
 import 'package:app3_expense_tracker/models/transaction_filter.dart';
 import 'package:app3_expense_tracker/services/budget_storage.dart';
@@ -35,9 +36,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     store = BudgetStore(BudgetStorage());
     await store.load();
-    await store.add(gift);
-    await store.add(food);
-    await store.add(ride);
+    await store.save(gift);
+    await store.save(food);
+    await store.save(ride);
   });
 
   test('totals income, expenses and balance', () {
@@ -58,6 +59,25 @@ void main() {
       ),
       [ride],
     );
+  });
+
+  test('sums spending by day and category', () {
+    expect(store.spentOn(food.date), 3500);
+    expect(store.spentOn(gift.date), 0);
+    expect(store.totalFor(TransactionCategory.transport), 1200.5);
+  });
+
+  test('replaces an edited transaction', () async {
+    await store.save(transaction('food', 5000, TransactionCategory.food, 22));
+    expect(store.totalExpenses, 6200.5);
+    expect(store.filtered(const TransactionFilter()), hasLength(3));
+  });
+
+  test('groups the ledger by day with a total', () {
+    final entries = LedgerEntry.fromTransactions([food, gift]);
+    expect(entries, hasLength(4));
+    expect((entries.first as DayEntry).total, -3500);
+    expect((entries[2] as DayEntry).total, 50000);
   });
 
   test('keeps data after a restart', () async {

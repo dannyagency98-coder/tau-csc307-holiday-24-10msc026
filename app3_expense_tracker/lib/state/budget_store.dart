@@ -42,8 +42,22 @@ class BudgetStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> add(Transaction transaction) async {
-    _transactions.add(transaction);
+  double spentOn(DateTime day) {
+    return _transactions
+        .where((item) => !item.isIncome && item.date == day)
+        .fold(0, (total, item) => total + item.amount);
+  }
+
+  double totalFor(TransactionCategory category) {
+    return _transactions
+        .where((item) => item.category == category)
+        .fold(0, (total, item) => total + item.amount);
+  }
+
+  Future<void> save(Transaction transaction) async {
+    _transactions
+      ..removeWhere((item) => item.id == transaction.id)
+      ..add(transaction);
     _sort();
     notifyListeners();
     await _storage.saveTransactions(_transactions);

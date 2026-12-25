@@ -4,7 +4,8 @@ abstract final class Formatters {
   static final _whole = NumberFormat('#,##0');
   static final _decimal = NumberFormat('#,##0.00');
   static final _date = DateFormat('EEE, d MMM yyyy');
-  static final _shortDate = DateFormat('d MMM');
+  static final _shortDate = DateFormat('EEEE, d MMM');
+  static final _weekday = DateFormat('E');
 
   static String money(double amount) {
     final rounded = (amount.abs() * 100).round() / 100;
@@ -15,5 +16,21 @@ abstract final class Formatters {
 
   static String date(DateTime date) => _date.format(date);
 
-  static String shortDate(DateTime date) => _shortDate.format(date);
+  static String signedMoney(double amount) {
+    return amount > 0 ? '+${money(amount)}' : money(amount);
+  }
+
+  static String weekday(DateTime date) => _weekday.format(date);
+
+  static String day(DateTime date, {DateTime? now}) {
+    final current = now ?? DateTime.now();
+    final today = DateTime(current.year, current.month, current.day);
+    if (date == today) return 'Today';
+    if (date == DateTime(today.year, today.month, today.day - 1)) {
+      return 'Yesterday';
+    }
+    return date.year == today.year
+        ? _shortDate.format(date)
+        : _date.format(date);
+  }
 }
