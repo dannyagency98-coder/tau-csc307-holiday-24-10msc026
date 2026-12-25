@@ -10,11 +10,13 @@ class GpaGauge extends StatelessWidget {
   const GpaGauge({
     super.key,
     required this.value,
+    required this.target,
     required this.title,
     required this.caption,
   });
 
   final double value;
+  final double? target;
   final String title;
   final String caption;
 
@@ -27,7 +29,10 @@ class GpaGauge extends StatelessWidget {
         child: AspectRatio(
           aspectRatio: 1.42,
           child: CustomPaint(
-            painter: _GaugePainter(current / GpaCalculator.maxPoint),
+            painter: _GaugePainter(
+              progress: current / GpaCalculator.maxPoint,
+              target: target,
+            ),
             child: FractionallySizedBox(
               widthFactor: 0.62,
               heightFactor: 0.72,
@@ -74,13 +79,14 @@ class GpaGauge extends StatelessWidget {
 }
 
 class _GaugePainter extends CustomPainter {
-  const _GaugePainter(this.progress);
+  const _GaugePainter({required this.progress, required this.target});
 
   static const _start = math.pi * 0.92;
   static const _sweep = math.pi * 1.16;
   static const _stroke = 16.0;
 
   final double progress;
+  final double? target;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -111,6 +117,21 @@ class _GaugePainter extends CustomPainter {
     for (final boundary in GpaCalculator.classBoundaries) {
       _paintBoundary(canvas, center, radius, boundary);
     }
+    final goal = target;
+    if (goal != null) _paintTarget(canvas, center, radius, goal);
+  }
+
+  Offset _directionOf(double point) {
+    final angle = _start + _sweep * point / GpaCalculator.maxPoint;
+    return Offset(math.cos(angle), math.sin(angle));
+  }
+
+  void _paintTarget(Canvas canvas, Offset center, double radius, double goal) {
+    final position = center + _directionOf(goal) * radius;
+    canvas
+      ..drawCircle(position, 13, Paint()..color = AppColors.cobalt)
+      ..drawCircle(position, 10, Paint()..color = Colors.white)
+      ..drawCircle(position, 4, Paint()..color = AppColors.cobalt);
   }
 
   void _paintBoundary(
@@ -119,8 +140,7 @@ class _GaugePainter extends CustomPainter {
     double radius,
     double boundary,
   ) {
-    final angle = _start + _sweep * boundary / GpaCalculator.maxPoint;
-    final direction = Offset(math.cos(angle), math.sin(angle));
+    final direction = _directionOf(boundary);
     canvas.drawLine(
       center + direction * (radius - _stroke / 2),
       center + direction * (radius + _stroke / 2),
@@ -148,6 +168,6 @@ class _GaugePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GaugePainter oldDelegate) {
-    return oldDelegate.progress != progress;
+    return oldDelegate.progress != progress || oldDelegate.target != target;
   }
 }

@@ -1,5 +1,6 @@
 import '../models/academic_record.dart';
 import '../models/course.dart';
+import '../models/target_plan.dart';
 
 abstract final class GpaCalculator {
   static const maxPoint = 5.0;
@@ -23,6 +24,22 @@ abstract final class GpaCalculator {
     if (units == 0) return 0;
     final points = totalPoints(courses) + previous.cgpa * previous.units;
     return points / units;
+  }
+
+  static double requiredGpa(
+    List<Course> courses,
+    AcademicRecord? previous,
+    TargetPlan plan,
+  ) {
+    final earnedUnits = totalUnits(courses) + (previous?.units ?? 0);
+    final earnedPoints =
+        totalPoints(courses) + (previous?.cgpa ?? 0) * (previous?.units ?? 0);
+    final targetPoints = plan.cgpa * (earnedUnits + plan.unitsLeft);
+    return (targetPoints - earnedPoints) / plan.unitsLeft;
+  }
+
+  static double roundUp(double value) {
+    return ((value * 100) - 1e-6).ceil() / 100;
   }
 
   static String classOfDegree(double value) {

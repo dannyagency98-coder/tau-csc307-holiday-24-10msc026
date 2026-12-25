@@ -5,6 +5,7 @@ abstract final class AppColors {
   static const cobaltDeep = Color(0xFF16318F);
   static const sky = Color(0xFFC6D0F8);
   static const amber = Color(0xFFFFC857);
+  static const ink = Color(0xFF14193A);
 }
 
 abstract final class AppTheme {

@@ -139,6 +139,19 @@ void main() {
     expect(textOf(tester, 'gpa-value'), '4.00');
   });
 
+  testWidgets('plans for a target CGPA', (tester) async {
+    await openCgpaTab(tester);
+    await addCourse(tester, 'CSC 307', '3', grade: 'B');
+    await tapVisible(tester, find.text('Set a target CGPA'));
+    await tester.enterText(find.byKey(const Key('target-cgpa')), '4.5');
+    await tester.enterText(find.byKey(const Key('target-units')), '6');
+    await tapVisible(tester, find.text('Set target'));
+    expect(textOf(tester, 'required-gpa'), '4.75');
+
+    await openCgpaTab(tester);
+    expect(textOf(tester, 'required-gpa'), '4.75');
+  });
+
   for (final size in const [Size(320, 568), Size(844, 390), Size(1280, 800)]) {
     testWidgets('fits ${size.width}x${size.height} with large text', (
       tester,

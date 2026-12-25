@@ -1,5 +1,6 @@
 import 'package:app2_unit_converter/models/academic_record.dart';
 import 'package:app2_unit_converter/models/course.dart';
+import 'package:app2_unit_converter/models/target_plan.dart';
 import 'package:app2_unit_converter/models/unit_category.dart';
 import 'package:app2_unit_converter/services/gpa_calculator.dart';
 import 'package:app2_unit_converter/services/unit_converter.dart';
@@ -116,6 +117,36 @@ void main() {
         expect(Validators.courseUnits(input), isNotNull, reason: input);
       }
       expect(Validators.courseUnits('3'), isNull);
+    });
+  });
+
+  group('target planner', () {
+    const courses = [
+      Course(id: 'a', code: 'CSC 307', units: 3, grade: Grade.b),
+    ];
+
+    test('works out the GPA needed for a target', () {
+      const plan = TargetPlan(cgpa: 4.5, unitsLeft: 6);
+      expect(GpaCalculator.requiredGpa(courses, null, plan), 4.75);
+    });
+
+    test('includes earlier semesters', () {
+      const previous = AcademicRecord(cgpa: 5, units: 3);
+      const plan = TargetPlan(cgpa: 4.5, unitsLeft: 6);
+      expect(GpaCalculator.requiredGpa(courses, previous, plan), 4.5);
+    });
+
+    test('goes above five when the target is out of reach', () {
+      const plan = TargetPlan(cgpa: 5, unitsLeft: 3);
+      expect(
+        GpaCalculator.requiredGpa(courses, null, plan),
+        greaterThan(GpaCalculator.maxPoint),
+      );
+    });
+
+    test('rounds up so the target is really met', () {
+      expect(GpaCalculator.roundUp(4.751), 4.76);
+      expect(GpaCalculator.roundUp(4.75), 4.75);
     });
   });
 }

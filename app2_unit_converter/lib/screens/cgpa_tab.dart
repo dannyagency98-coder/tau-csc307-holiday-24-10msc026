@@ -10,6 +10,8 @@ import '../widgets/form_sheet.dart';
 import '../widgets/gpa_gauge.dart';
 import '../widgets/previous_record_sheet.dart';
 import '../widgets/split_panel.dart';
+import '../widgets/target_card.dart';
+import '../widgets/target_sheet.dart';
 
 class CgpaTab extends StatelessWidget {
   const CgpaTab({super.key, required this.store});
@@ -30,6 +32,14 @@ class CgpaTab extends StatelessWidget {
       PreviousRecordSheet(record: store.previous),
     );
     if (result != null) await store.setPrevious(result.record);
+  }
+
+  Future<void> _openTarget(BuildContext context) async {
+    final result = await showFormSheet<TargetResult>(
+      context,
+      TargetSheet(plan: store.target),
+    );
+    if (result != null) await store.setTarget(result.plan);
   }
 
   Future<void> _remove(BuildContext context, Course course) async {
@@ -66,6 +76,7 @@ class CgpaTab extends StatelessWidget {
         children: [
           GpaGauge(
             value: store.result,
+            target: store.target?.cgpa,
             title: store.previous == null ? 'GPA' : 'CGPA',
             caption: store.hasResult
                 ? GpaCalculator.classOfDegree(store.result)
@@ -97,6 +108,12 @@ class CgpaTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        TargetCard(
+          plan: store.target,
+          requiredGpa: store.requiredGpa,
+          onTap: () => _openTarget(context),
+        ),
+        const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: () => _openCourse(context),
           icon: const Icon(Icons.add_rounded),
