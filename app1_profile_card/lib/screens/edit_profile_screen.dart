@@ -29,6 +29,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final _github = TextEditingController(text: widget.student.github);
   late Uint8List? _photo = widget.student.photo;
 
+  bool get _hasChanges {
+    final student = widget.student;
+    return _photo != student.photo ||
+        _name.text != student.fullName ||
+        _matric.text != student.matricNumber ||
+        _department.text != student.department ||
+        _level.text != student.level ||
+        _bio.text != student.bio ||
+        _email.text != student.email ||
+        _phone.text != student.phone ||
+        _github.text != student.github;
+  }
+
   @override
   void dispose() {
     for (final controller in [
@@ -65,6 +78,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  Future<void> _confirmDiscard() async {
+    FocusScope.of(context).unfocus();
+    final shouldDiscard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Discard changes?'),
+        content: const Text('Your edits to this profile have not been saved.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep editing'),
+          ),
+        ],
+      ),
+    );
+    if (shouldDiscard == true && mounted) Navigator.pop(context);
+  }
+
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     Navigator.pop(
@@ -85,60 +121,66 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit profile'),
-        actions: [
-          TextButton(onPressed: _save, child: const Text('Save')),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildPhotoRow(),
-                    const SizedBox(height: 28),
-                    _ProfileField('Full name', _name, maxLength: 50),
-                    _ProfileField(
-                      'Matric number',
-                      _matric,
-                      maxLength: 20,
-                      validator: Validators.matricNumber,
-                    ),
-                    _ProfileField('Department', _department),
-                    _ProfileField('Level', _level, maxLength: 20),
-                    _ProfileField('Bio', _bio, maxLines: 4, maxLength: 300),
-                    _ProfileField(
-                      'Email',
-                      _email,
-                      validator: Validators.email,
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    _ProfileField(
-                      'Phone',
-                      _phone,
-                      validator: Validators.phone,
-                      keyboardType: TextInputType.phone,
-                    ),
-                    _ProfileField(
-                      'GitHub',
-                      _github,
-                      validator: Validators.github,
-                    ),
-                    const SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: _save,
-                      child: const Text('Save profile'),
-                    ),
-                  ],
+    return PopScope<Student>(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmDiscard();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Edit profile'),
+          actions: [
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(72, 40)),
+              onPressed: _save,
+              child: const Text('Save'),
+            ),
+            const SizedBox(width: 20),
+          ],
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Form(
+                  key: _formKey,
+                  onChanged: () => setState(() {}),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildPhotoRow(),
+                      const SizedBox(height: 28),
+                      _ProfileField('Full name', _name, maxLength: 50),
+                      _ProfileField(
+                        'Matric number',
+                        _matric,
+                        maxLength: 20,
+                        validator: Validators.matricNumber,
+                      ),
+                      _ProfileField('Department', _department),
+                      _ProfileField('Level', _level, maxLength: 20),
+                      _ProfileField('Bio', _bio, maxLines: 4, maxLength: 300),
+                      _ProfileField(
+                        'Email',
+                        _email,
+                        validator: Validators.email,
+                        keyboardType: TextInputType.emailAddress,
+                      ),
+                      _ProfileField(
+                        'Phone',
+                        _phone,
+                        validator: Validators.phone,
+                        keyboardType: TextInputType.phone,
+                      ),
+                      _ProfileField(
+                        'GitHub',
+                        _github,
+                        validator: Validators.github,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
