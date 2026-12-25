@@ -4,7 +4,7 @@ import '../models/transaction.dart';
 import '../state/budget_store.dart';
 import '../utils/category_icons.dart';
 import '../utils/formatters.dart';
-import 'animated_number.dart';
+import 'share_bar.dart';
 
 class CategoryTiles extends StatelessWidget {
   const CategoryTiles({
@@ -120,34 +120,11 @@ class _CategoryTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  _ShareBar(share: share),
+                  ShareBar(share: share, height: 6),
                 ],
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ShareBar extends StatelessWidget {
-  const _ShareBar({required this.share});
-
-  final double share;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(3),
-      child: AnimatedNumber(
-        value: share,
-        builder: (context, value) => LinearProgressIndicator(
-          value: value,
-          minHeight: 6,
-          color: scheme.primary,
-          backgroundColor: scheme.primary.withValues(alpha: 0.12),
         ),
       ),
     );

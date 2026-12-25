@@ -102,6 +102,19 @@ void main() {
     expect(balance(tester), '−₦3,000');
   });
 
+  testWidgets('shows a monthly report', (tester) async {
+    await startApp(tester);
+    await addTransaction(tester, 'Jollof rice', '2500');
+    await tester.tap(find.byTooltip('Monthly report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Where it went'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing recorded this month'), findsOneWidget);
+  });
+
   testWidgets('blocks invalid transactions', (tester) async {
     await startApp(tester);
     await addTransaction(tester, '', '-20');
@@ -130,6 +143,9 @@ void main() {
 
       await startApp(tester);
       await addTransaction(tester, 'A very long title for a purchase', '99999');
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byTooltip('Monthly report'));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
   }

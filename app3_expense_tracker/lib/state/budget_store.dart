@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/month_report.dart';
 import '../models/transaction.dart';
 import '../models/transaction_filter.dart';
 import '../services/budget_storage.dart';
@@ -52,6 +53,10 @@ class BudgetStore extends ChangeNotifier {
     return _transactions
         .where((item) => item.category == category)
         .fold(0, (total, item) => total + item.amount);
+  }
+
+  MonthReport reportFor(DateTime month, {required DateTime now}) {
+    return MonthReport(month: month, transactions: _transactions, now: now);
   }
 
   Future<void> save(Transaction transaction) async {

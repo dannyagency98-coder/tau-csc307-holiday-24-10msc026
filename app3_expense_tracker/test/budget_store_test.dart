@@ -80,6 +80,25 @@ void main() {
     expect((entries[2] as DayEntry).total, 50000);
   });
 
+  test('reports one month at a time', () {
+    final report = store.reportFor(
+      DateTime(2026, 12),
+      now: DateTime(2026, 12, 25),
+    );
+    expect(report.spent, 4700.5);
+    expect(report.earned, 50000);
+    expect(report.dailyAverage, closeTo(188.02, 0.001));
+    expect(report.largestExpense?.id, 'food');
+    expect(report.categories.first.category, TransactionCategory.food);
+
+    final november = store.reportFor(
+      DateTime(2026, 11),
+      now: DateTime(2026, 12, 25),
+    );
+    expect(november.isEmpty, isTrue);
+    expect(november.largestExpense, isNull);
+  });
+
   test('keeps data after a restart', () async {
     await store.remove(food);
     await store.setBudget(20000);

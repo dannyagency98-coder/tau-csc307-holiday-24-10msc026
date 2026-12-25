@@ -11,6 +11,7 @@ import '../widgets/budget_dialog.dart';
 import '../widgets/category_tiles.dart';
 import '../widgets/ledger_rows.dart';
 import '../widgets/type_selector.dart';
+import 'report_screen.dart';
 import 'transaction_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -41,6 +42,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (result == null || !mounted) return;
     if (!_filter.matches(result)) _setFilter(const TransactionFilter());
     await _store.save(result);
+  }
+
+  void _openReport() {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => ReportScreen(store: _store)),
+    );
   }
 
   Future<void> _editBudget() async {
@@ -74,6 +82,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 20,
+        actions: [
+          IconButton(
+            tooltip: 'Monthly report',
+            onPressed: _openReport,
+            icon: const Icon(Icons.bar_chart_rounded),
+          ),
+          const SizedBox(width: 8),
+        ],
         backgroundColor: AppColors.plum,
         foregroundColor: Colors.white,
         systemOverlayStyle: SystemUiOverlayStyle.light,
