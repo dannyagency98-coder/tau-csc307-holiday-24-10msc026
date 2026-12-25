@@ -1,119 +1,158 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/student.dart';
-import '../widgets/contact_card.dart';
-import '../widgets/student_id_card.dart';
-import '../widgets/theme_switch_card.dart';
+import '../state/profile_store.dart';
+import '../theme/app_theme.dart';
+import '../widgets/engraved_pattern.dart';
+import '../widgets/hanging_id_card.dart';
+import '../widgets/profile_details.dart';
+import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({
-    super.key,
-    required this.student,
-    required this.isDarkMode,
-    required this.onThemeChanged,
-  });
+  const ProfileScreen({super.key, required this.store});
 
   static const _wideBreakpoint = 760.0;
 
-  final Student student;
-  final bool isDarkMode;
-  final ValueChanged<bool> onThemeChanged;
+  final ProfileStore store;
+
+  Future<void> _openEditor(BuildContext context) async {
+    final student = await Navigator.push<Student>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditProfileScreen(student: store.student),
+      ),
+    );
+    if (student != null) await store.updateStudent(student);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final details = _ProfileDetails(
-      student: student,
-      isDarkMode: isDarkMode,
-      onThemeChanged: onThemeChanged,
+    final stage = _CardStage(
+      student: store.student,
+      onEdit: () => _openEditor(context),
+    );
+    final details = ProfileDetails(
+      student: store.student,
+      isDarkMode: store.isDarkMode,
+      onThemeChanged: store.setDarkMode,
     );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('My profile')),
-      body: SafeArea(
-        child: LayoutBuilder(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: LayoutBuilder(
           builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= _wideBreakpoint;
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: isWide ? 960 : 480),
-                  child: isWide
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: StudentIdCard(student: student)),
-                            const SizedBox(width: 32),
-                            Expanded(child: details),
-                          ],
-                        )
-                      : Column(
-                          children: [
-                            StudentIdCard(student: student),
-                            const SizedBox(height: 28),
-                            details,
-                          ],
-                        ),
-                ),
-              ),
-            );
+            return constraints.maxWidth >= _wideBreakpoint
+                ? _buildWide(stage, details)
+                : _buildNarrow(context, stage, details);
           },
         ),
       ),
     );
   }
-}
 
-class _ProfileDetails extends StatelessWidget {
-  const _ProfileDetails({
-    required this.student,
-    required this.isDarkMode,
-    required this.onThemeChanged,
-  });
+  Widget _buildNarrow(BuildContext context, Widget stage, Widget details) {
+    return ColoredBox(
+      color: AppColors.forestDeep,
+      child: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        child: Column(
+          children: [
+            stage,
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                28,
+                20,
+                28 + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: details,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-  final Student student;
-  final bool isDarkMode;
-  final ValueChanged<bool> onThemeChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
+  Widget _buildWide(Widget stage, Widget details) {
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _SectionTitle('About'),
-        Text(
-          student.bio,
-          style: TextStyle(
-            fontSize: 16,
-            height: 1.5,
-            color: scheme.onSurfaceVariant,
+        Expanded(
+          child: ColoredBox(
+            color: AppColors.forestDeep,
+            child: SingleChildScrollView(child: stage),
           ),
         ),
-        const SizedBox(height: 28),
-        const _SectionTitle('Contact'),
-        ContactCard(student: student),
-        const SizedBox(height: 28),
-        const _SectionTitle('Appearance'),
-        ThemeSwitchCard(isDarkMode: isDarkMode, onChanged: onThemeChanged),
+        Expanded(
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(40),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: details,
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+class _CardStage extends StatelessWidget {
+  const _CardStage({required this.student, required this.onEdit});
 
-  final String text;
+  final Student student;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-      ),
+    final topInset = MediaQuery.paddingOf(context).top;
+    return Stack(
+      children: [
+        const Positioned.fill(child: EngravedPattern()),
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(20, topInset, 20, 28),
+          child: Column(
+            children: [
+              HangingIdCard(student: student),
+              const SizedBox(height: 20),
+              const Text(
+                'Tap or drag the card to turn it over',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFB4CFBD), fontSize: 14),
+              ),
+            ],
+          ),
+        ),
+        Positioned(
+          top: topInset + 8,
+          right: 12,
+          child: IconButton(
+            tooltip: 'Edit profile',
+            onPressed: onEdit,
+            color: Colors.white,
+            icon: const Icon(Icons.edit_rounded),
+          ),
+        ),
+      ],
     );
   }
 }

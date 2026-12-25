@@ -1,35 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'data/student_data.dart';
 import 'screens/profile_screen.dart';
+import 'state/profile_store.dart';
 import 'theme/app_theme.dart';
 
-class ProfileCardApp extends StatefulWidget {
-  const ProfileCardApp({super.key});
+class ProfileCardApp extends StatelessWidget {
+  const ProfileCardApp({super.key, required this.store});
 
-  @override
-  State<ProfileCardApp> createState() => _ProfileCardAppState();
-}
-
-class _ProfileCardAppState extends State<ProfileCardApp> {
-  ThemeMode _themeMode = ThemeMode.light;
-
-  void _setDarkMode(bool isDark) {
-    setState(() => _themeMode = isDark ? ThemeMode.dark : ThemeMode.light);
-  }
+  final ProfileStore store;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Student ID',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: _themeMode,
-      home: ProfileScreen(
-        student: currentStudent,
-        isDarkMode: _themeMode == ThemeMode.dark,
-        onThemeChanged: _setDarkMode,
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => MaterialApp(
+        title: 'Student ID',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: store.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+        home: ProfileScreen(store: store),
       ),
     );
   }

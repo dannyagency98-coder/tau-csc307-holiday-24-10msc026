@@ -1,30 +1,83 @@
 import 'package:app1_profile_card/app.dart';
 import 'package:app1_profile_card/data/student_data.dart';
+import 'package:app1_profile_card/services/profile_storage.dart';
+import 'package:app1_profile_card/state/profile_store.dart';
+import 'package:app1_profile_card/widgets/hanging_id_card.dart';
+import 'package:app1_profile_card/widgets/id_card_back.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> openApp(WidgetTester tester) async {
+  final store = ProfileStore(ProfileStorage());
+  await store.load();
+  await tester.pumpWidget(ProfileCardApp(key: UniqueKey(), store: store));
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('shows the student details', (tester) async {
-    await tester.pumpWidget(const ProfileCardApp());
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    expect(find.text(currentStudent.fullName), findsOneWidget);
-    expect(find.text(currentStudent.matricNumber), findsOneWidget);
-    expect(find.text(currentStudent.department), findsOneWidget);
-    expect(find.text(currentStudent.level), findsOneWidget);
-    expect(find.text(currentStudent.email), findsOneWidget);
+  testWidgets('shows the student details', (tester) async {
+    await openApp(tester);
+    expect(find.text(defaultStudent.fullName), findsOneWidget);
+    expect(find.text(defaultStudent.matricNumber), findsOneWidget);
+    expect(find.text(defaultStudent.department), findsOneWidget);
+    expect(find.text(defaultStudent.level), findsOneWidget);
+    expect(find.text(defaultStudent.email), findsOneWidget);
   });
 
-  testWidgets('switch toggles between light and dark mode', (tester) async {
-    await tester.pumpWidget(const ProfileCardApp());
+  testWidgets('turns the card over with a tap and a drag', (tester) async {
+    await openApp(tester);
+    expect(find.byType(IdCardBack), findsNothing);
+
+    await tester.tap(find.byType(HangingIdCard));
+    await tester.pumpAndSettle();
+    expect(find.byType(IdCardBack), findsOneWidget);
+
+    await tester.drag(find.byType(HangingIdCard), const Offset(220, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(IdCardBack), findsNothing);
+  });
+
+  testWidgets('remembers dark mode', (tester) async {
+    await openApp(tester);
     Brightness brightness() =>
         Theme.of(tester.element(find.byType(Scaffold))).brightness;
 
     expect(brightness(), Brightness.light);
-    await tester.ensureVisible(find.byType(Switch));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byType(Switch));
     expect(brightness(), Brightness.dark);
+
+    await openApp(tester);
+    expect(brightness(), Brightness.dark);
+  });
+
+  testWidgets('saves edited details', (tester) async {
+    await openApp(tester);
+    await tester.tap(find.byTooltip('Edit profile'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('Email')), 'wrong');
+    await tapVisible(tester, find.text('Save profile'));
+    expect(find.text('Enter a valid email'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('Email')), 'new@tau.edu.ng');
+    await tester.enterText(find.byKey(const Key('Level')), '400 Level');
+    await tapVisible(tester, find.text('Save profile'));
+
+    await openApp(tester);
+    expect(find.text('400 Level'), findsOneWidget);
+    expect(find.text('new@tau.edu.ng'), findsOneWidget);
   });
 
   for (final size in const [Size(320, 568), Size(844, 390), Size(1280, 800)]) {
@@ -37,7 +90,8 @@ void main() {
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-      await tester.pumpWidget(const ProfileCardApp());
+      await openApp(tester);
+      await tester.tap(find.byTooltip('Edit profile'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
