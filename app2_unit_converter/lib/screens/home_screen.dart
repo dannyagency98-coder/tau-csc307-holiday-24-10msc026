@@ -26,24 +26,30 @@ class HomeScreen extends StatelessWidget {
           toolbarHeight: 0,
           backgroundColor: AppColors.cobalt,
           systemOverlayStyle: SystemUiOverlayStyle.light,
-          bottom: const TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            padding: EdgeInsets.symmetric(horizontal: 4),
-            dividerColor: Colors.transparent,
-            indicatorColor: AppColors.amber,
-            indicatorWeight: 4,
-            labelColor: Colors.white,
-            unselectedLabelColor: AppColors.sky,
-            labelStyle: TextStyle(
-              fontFamily: 'Bricolage Grotesque',
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
+          bottom: const PreferredSize(
+            preferredSize: Size.fromHeight(58),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                padding: EdgeInsets.symmetric(horizontal: 4),
+                dividerColor: Colors.transparent,
+                indicatorColor: AppColors.amber,
+                indicatorWeight: 4,
+                labelColor: Colors.white,
+                unselectedLabelColor: AppColors.sky,
+                labelStyle: TextStyle(
+                  fontFamily: 'Bricolage Grotesque',
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                ),
+                tabs: [
+                  Tab(text: 'Converter'),
+                  Tab(text: 'CGPA'),
+                ],
+              ),
             ),
-            tabs: [
-              Tab(text: 'Converter'),
-              Tab(text: 'CGPA'),
-            ],
           ),
         ),
         body: TabBarView(
