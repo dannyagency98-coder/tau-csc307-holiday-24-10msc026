@@ -35,7 +35,7 @@ class StudentIdCard extends StatelessWidget {
                     fontSize: 32,
                     height: 1.1,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: -0.6,
+                    letterSpacing: -0.2,
                   ),
                 ),
                 const SizedBox(height: 20),

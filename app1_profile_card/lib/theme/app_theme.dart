@@ -44,6 +44,7 @@ abstract final class AppTheme {
         foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
+        titleSpacing: 20,
         titleTextStyle: TextStyle(
           fontFamily: 'Bricolage Grotesque',
           fontSize: 22,
