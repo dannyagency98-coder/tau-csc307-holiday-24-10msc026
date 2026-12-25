@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/transaction.dart';
 import '../theme/app_theme.dart';
+import '../utils/formatters.dart';
 import '../utils/validators.dart';
 
 class AmountField extends StatelessWidget {
@@ -21,13 +22,6 @@ class AmountField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const amountStyle = TextStyle(
-      color: Colors.white,
-      fontSize: 64,
-      height: 1.2,
-      fontWeight: FontWeight.w800,
-    );
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       child: Column(
@@ -58,42 +52,62 @@ class AmountField extends StatelessWidget {
             onSelectionChanged: (types) => onTypeChanged(types.first),
           ),
           const SizedBox(height: 20),
-          TextFormField(
-            key: const Key('amount-input'),
-            controller: controller,
-            autofocus: autofocus,
-            validator: Validators.amount,
-            textAlign: TextAlign.center,
-            textInputAction: TextInputAction.next,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [LengthLimitingTextInputFormatter(12)],
-            cursorColor: AppColors.peach,
-            cursorHeight: 56,
-            style: amountStyle,
-            decoration: InputDecoration(
-              filled: false,
-              hintText: '₦0',
-              hintStyle: amountStyle.copyWith(color: AppColors.mauve),
-              helper: const Center(
-                child: Text(
-                  'Amount in naira',
-                  style: TextStyle(color: AppColors.rose, fontSize: 15),
-                ),
-              ),
-              errorStyle: const TextStyle(
-                color: AppColors.peach,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              errorBorder: InputBorder.none,
-              focusedErrorBorder: InputBorder.none,
-              contentPadding: EdgeInsets.zero,
-            ),
+          ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => _buildInput(controller.text),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildInput(String text) {
+    final amount = Validators.parseAmount(text) ?? 0;
+    final amountStyle = TextStyle(
+      color: Colors.white,
+      fontSize: switch (text.length) {
+        > 10 => 40,
+        > 7 => 52,
+        _ => 64,
+      },
+      height: 1.2,
+      fontWeight: FontWeight.w800,
+    );
+
+    return TextFormField(
+      key: const Key('amount-input'),
+      controller: controller,
+      autofocus: autofocus,
+      validator: Validators.amount,
+      textAlign: TextAlign.center,
+      textInputAction: TextInputAction.next,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [LengthLimitingTextInputFormatter(12)],
+      showCursor: text.isNotEmpty,
+      cursorColor: AppColors.peach,
+      style: amountStyle,
+      strutStyle: const StrutStyle(fontSize: 64, height: 1.2),
+      decoration: InputDecoration(
+        filled: false,
+        hintText: '₦0',
+        hintStyle: amountStyle.copyWith(color: AppColors.mauve),
+        helper: Center(
+          child: Text(
+            amount > 0 ? Formatters.money(amount) : 'Amount in naira',
+            style: const TextStyle(color: AppColors.rose, fontSize: 15),
+          ),
+        ),
+        errorStyle: const TextStyle(
+          color: AppColors.peach,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        errorBorder: InputBorder.none,
+        focusedErrorBorder: InputBorder.none,
+        contentPadding: EdgeInsets.zero,
       ),
     );
   }

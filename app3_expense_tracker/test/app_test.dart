@@ -1,4 +1,5 @@
 import 'package:app3_expense_tracker/app.dart';
+import 'package:app3_expense_tracker/models/transaction.dart';
 import 'package:app3_expense_tracker/services/budget_storage.dart';
 import 'package:app3_expense_tracker/state/budget_store.dart';
 import 'package:app3_expense_tracker/utils/formatters.dart';
@@ -47,7 +48,9 @@ void main() {
     expect(find.text('No transactions yet'), findsOneWidget);
 
     await addTransaction(tester, 'Pocket money', '20000', income: true);
+    expect(find.textContaining('last 7 days'), findsNothing);
     await addTransaction(tester, 'Jollof rice', '2500');
+    expect(find.textContaining('last 7 days'), findsOneWidget);
     expect(balance(tester), '₦17,500');
   });
 
@@ -108,7 +111,7 @@ void main() {
     await tester.tap(find.byTooltip('Monthly report'));
     await tester.pumpAndSettle();
     expect(find.text('Where it went'), findsOneWidget);
-    expect(find.text('100%'), findsOneWidget);
+    expect(find.textContaining('100%'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Previous month'));
     await tester.pumpAndSettle();
@@ -129,7 +132,44 @@ void main() {
     await tester.tap(find.text('Save budget'));
     await tester.pumpAndSettle();
     expect(find.text('₦30,000 left'), findsOneWidget);
-    expect(find.text('of ₦30,000 budget'), findsOneWidget);
+    expect(find.text('₦30,000 a month'), findsOneWidget);
+  });
+
+  testWidgets('the budget starts again every month', (tester) async {
+    await startApp(tester);
+    final now = DateTime.now();
+    final store = tester
+        .widget<HolidayBudgetApp>(find.byType(HolidayBudgetApp))
+        .store;
+    Transaction spent(String id, double amount, DateTime date) => Transaction(
+      id: id,
+      title: id,
+      amount: amount,
+      category: TransactionCategory.food,
+      date: date,
+    );
+    await store.setBudget(10000);
+    await store.save(spent('Old', 9000, DateTime(now.year, now.month, 0)));
+    await store.save(spent('New', 4000, DateTime(now.year, now.month, 1)));
+    await tester.pumpAndSettle();
+    expect(find.text('₦6,000 left'), findsOneWidget);
+    expect(balance(tester), '−₦13,000');
+  });
+
+  testWidgets('shows the amount in naira while it is typed', (tester) async {
+    await startApp(tester);
+    await tester.tap(find.text('Add transaction'));
+    await tester.pumpAndSettle();
+    for (final (typed, shown) in [
+      ('2500000', '₦2,500,000'),
+      ('1200.5', '₦1,200.50'),
+      ('abc', 'Amount in naira'),
+      ('-5', 'Amount in naira'),
+    ]) {
+      await tester.enterText(find.byKey(const Key('amount-input')), typed);
+      await tester.pump();
+      expect(find.text(shown), findsOneWidget);
+    }
   });
 
   testWidgets('saves towards a goal', (tester) async {
@@ -159,7 +199,7 @@ void main() {
     final input = find.byKey(const Key('budget-input'));
     await tester.enterText(input, '45000.5');
     await tapVisible(tester, find.text('Save budget'));
-    await tapVisible(tester, find.text('of ₦45,000.50 budget'));
+    await tapVisible(tester, find.text('₦45,000.50 a month'));
     expect(
       tester
           .widget<EditableText>(
@@ -169,6 +209,9 @@ void main() {
           .text,
       '45000.5',
     );
+
+    await tapVisible(tester, find.byTooltip('Remove budget'));
+    expect(find.text('Set a budget'), findsOneWidget);
   });
 
   testWidgets('withdraws every kobo and cancels a goal edit', (tester) async {

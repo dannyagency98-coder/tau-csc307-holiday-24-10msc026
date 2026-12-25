@@ -48,6 +48,12 @@ class _TransactionScreenState extends State<TransactionScreen> {
     final earliest = DateTime(now.year - 5);
     final picked = await showDatePicker(
       context: context,
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      builder: (context, child) => MediaQuery.removeViewInsets(
+        context: context,
+        removeBottom: true,
+        child: child!,
+      ),
       initialDate: _date,
       firstDate: _date.isBefore(earliest) ? _date : earliest,
       lastDate: _date.isAfter(now) ? _date : now,
