@@ -1,3 +1,5 @@
+import 'note_color.dart';
+
 class Note {
   const Note({
     required this.id,
@@ -5,6 +7,7 @@ class Note {
     required this.body,
     required this.createdAt,
     required this.updatedAt,
+    this.color = NoteColor.butter,
     this.isPinned = false,
     this.isDone = false,
   });
@@ -12,6 +15,7 @@ class Note {
   factory Note.create({
     required String title,
     required String body,
+    NoteColor color = NoteColor.butter,
     bool isPinned = false,
   }) {
     final now = DateTime.now();
@@ -21,6 +25,7 @@ class Note {
       body: body,
       createdAt: now,
       updatedAt: now,
+      color: color,
       isPinned: isPinned,
     );
   }
@@ -32,6 +37,7 @@ class Note {
       body: json['body'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
+      color: NoteColor.fromName(json['color'] as String?),
       isPinned: json['isPinned'] as bool? ?? false,
       isDone: json['isDone'] as bool? ?? false,
     );
@@ -42,6 +48,7 @@ class Note {
   final String body;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final NoteColor color;
   final bool isPinned;
   final bool isDone;
 
@@ -49,6 +56,7 @@ class Note {
     String? title,
     String? body,
     DateTime? updatedAt,
+    NoteColor? color,
     bool? isPinned,
     bool? isDone,
   }) {
@@ -58,6 +66,7 @@ class Note {
       body: body ?? this.body,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      color: color ?? this.color,
       isPinned: isPinned ?? this.isPinned,
       isDone: isDone ?? this.isDone,
     );
@@ -76,6 +85,7 @@ class Note {
       'body': body,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
+      'color': color.name,
       'isPinned': isPinned,
       'isDone': isDone,
     };

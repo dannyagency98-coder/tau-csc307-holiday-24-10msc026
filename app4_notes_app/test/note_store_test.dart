@@ -1,4 +1,5 @@
 import 'package:app4_notes_app/models/note.dart';
+import 'package:app4_notes_app/models/note_color.dart';
 import 'package:app4_notes_app/models/note_filter.dart';
 import 'package:app4_notes_app/services/note_storage.dart';
 import 'package:app4_notes_app/state/note_store.dart';
@@ -37,8 +38,17 @@ void main() {
   });
 
   test('note survives a JSON round trip', () {
-    final original = reading.copyWith(isPinned: true, isDone: true);
+    final original = reading.copyWith(
+      isPinned: true,
+      isDone: true,
+      color: NoteColor.mint,
+    );
     expect(Note.fromJson(original.toJson()).toJson(), original.toJson());
+  });
+
+  test('older notes without a colour use the default', () {
+    final json = reading.toJson()..remove('color');
+    expect(Note.fromJson(json).color, NoteColor.butter);
   });
 
   test('keeps notes after a restart', () async {
