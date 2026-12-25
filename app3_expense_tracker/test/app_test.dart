@@ -1,6 +1,7 @@
 import 'package:app3_expense_tracker/app.dart';
 import 'package:app3_expense_tracker/services/budget_storage.dart';
 import 'package:app3_expense_tracker/state/budget_store.dart';
+import 'package:app3_expense_tracker/utils/formatters.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,8 @@ Future<void> startApp(WidgetTester tester) async {
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
@@ -26,13 +29,11 @@ Future<void> addTransaction(
   String amount, {
   bool income = false,
 }) async {
-  await tester.tap(find.byType(FloatingActionButton));
+  await tester.tap(find.text('Add transaction'));
   await tester.pumpAndSettle();
   if (income) await tapVisible(tester, find.text('Income').last);
   await tester.enterText(find.byKey(const Key('amount-input')), amount);
   await tester.enterText(find.byKey(const Key('title-input')), title);
-  FocusManager.instance.primaryFocus?.unfocus();
-  await tester.pumpAndSettle();
   await tapVisible(tester, find.byType(FilledButton));
 }
 
@@ -67,7 +68,7 @@ void main() {
     expect(balance(tester), '−₦800');
   });
 
-  testWidgets('filters by type', (tester) async {
+  testWidgets('filters by type and category', (tester) async {
     await startApp(tester);
     await addTransaction(tester, 'Pocket money', '20000', income: true);
     await addTransaction(tester, 'Jollof rice', '2500');
@@ -75,6 +76,30 @@ void main() {
     await tapVisible(tester, find.text('Expense'));
     expect(find.text('Jollof rice'), findsOneWidget);
     expect(find.text('Pocket money'), findsNothing);
+
+    await tapVisible(tester, find.text('Transport'));
+    expect(find.text('Jollof rice'), findsNothing);
+    expect(find.text('Nothing here yet'), findsOneWidget);
+  });
+
+  testWidgets('selects a day on the chart', (tester) async {
+    await startApp(tester);
+    await addTransaction(tester, 'Jollof rice', '2500');
+    final today = Formatters.weekday(DateTime.now());
+
+    await tapVisible(tester, find.text(today));
+    expect(find.text('₦2,500 spent, Today'), findsOneWidget);
+    await tapVisible(tester, find.text(today));
+    expect(find.text('₦2,500 spent in the last 7 days'), findsOneWidget);
+  });
+
+  testWidgets('edits a transaction', (tester) async {
+    await startApp(tester);
+    await addTransaction(tester, 'Jollof rice', '2500');
+    await tapVisible(tester, find.text('Jollof rice'));
+    await tester.enterText(find.byKey(const Key('amount-input')), '3000');
+    await tapVisible(tester, find.text('Save changes'));
+    expect(balance(tester), '−₦3,000');
   });
 
   testWidgets('blocks invalid transactions', (tester) async {
@@ -86,8 +111,7 @@ void main() {
 
   testWidgets('sets a budget', (tester) async {
     await startApp(tester);
-    await tester.tap(find.text('Set budget'));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Set a spending budget'));
     await tester.enterText(find.byKey(const Key('budget-input')), '30000');
     await tester.tap(find.text('Save budget'));
     await tester.pumpAndSettle();

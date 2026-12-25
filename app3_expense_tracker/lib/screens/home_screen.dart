@@ -1,13 +1,17 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/ledger_entry.dart';
 import '../models/transaction.dart';
 import '../models/transaction_filter.dart';
 import '../state/budget_store.dart';
+import '../theme/app_theme.dart';
+import '../widgets/balance_header.dart';
 import '../widgets/budget_dialog.dart';
-import '../widgets/filter_bar.dart';
-import '../widgets/summary_card.dart';
-import '../widgets/transaction_tile.dart';
-import 'add_transaction_screen.dart';
+import '../widgets/category_tiles.dart';
+import '../widgets/ledger_rows.dart';
+import '../widgets/type_selector.dart';
+import 'transaction_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.store});
@@ -25,16 +29,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   BudgetStore get _store => widget.store;
 
-  Future<void> _openAddScreen() async {
-    final transaction = await Navigator.push<Transaction>(
+  void _setFilter(TransactionFilter filter) => setState(() => _filter = filter);
+
+  Future<void> _openTransaction([Transaction? transaction]) async {
+    final result = await Navigator.push<Transaction>(
       context,
-      MaterialPageRoute(builder: (_) => const AddTransactionScreen()),
+      MaterialPageRoute(
+        builder: (_) => TransactionScreen(transaction: transaction),
+      ),
     );
-    if (transaction == null || !mounted) return;
-    if (!_filter.matches(transaction)) {
-      setState(() => _filter = const TransactionFilter());
-    }
-    await _store.add(transaction);
+    if (result == null || !mounted) return;
+    if (!_filter.matches(result)) _setFilter(const TransactionFilter());
+    await _store.save(result);
   }
 
   Future<void> _editBudget() async {
@@ -57,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
           content: Text('${transaction.title} deleted'),
           action: SnackBarAction(
             label: 'Undo',
-            onPressed: () => _store.add(transaction),
+            onPressed: () => _store.save(transaction),
           ),
         ),
       );
@@ -66,114 +72,147 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(titleSpacing: 20, title: const Text('Holiday budget')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAddScreen,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Add'),
-        tooltip: 'Add transaction',
-      ),
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: _store,
-          builder: (context, _) {
-            if (_store.isLoading) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                return constraints.maxWidth >= _wideBreakpoint
-                    ? _buildWide()
-                    : _buildNarrow();
-              },
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSummary() {
-    return SummaryCard(
-      income: _store.totalIncome,
-      expenses: _store.totalExpenses,
-      balance: _store.balance,
-      budget: _store.budget,
-      onEditBudget: _editBudget,
-    );
-  }
-
-  Widget _buildFilterBar() {
-    return FilterBar(
-      filter: _filter,
-      onChanged: (filter) => setState(() => _filter = filter),
-    );
-  }
-
-  Widget _buildNarrow() {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: _buildList(
-          header: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildSummary(),
-              const SizedBox(height: 24),
-              _buildFilterBar(),
-            ],
+      appBar: AppBar(
+        titleSpacing: 20,
+        backgroundColor: AppColors.plum,
+        foregroundColor: Colors.white,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        title: const Text(
+          'Holiday budget',
+          style: TextStyle(
+            fontFamily: 'Bricolage Grotesque',
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
           ),
         ),
+      ),
+      bottomNavigationBar: _AddBar(onPressed: _openTransaction),
+      body: ListenableBuilder(
+        listenable: _store,
+        builder: (context, _) {
+          if (_store.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              return constraints.maxWidth >= _wideBreakpoint
+                  ? _buildWide()
+                  : _buildLedger(leading: [_buildHeader(), _buildFilters()]);
+            },
+          );
+        },
       ),
     );
   }
 
   Widget _buildWide() {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1040),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 4,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 12, 24),
-                child: _buildSummary(),
-              ),
-            ),
-            Expanded(flex: 5, child: _buildList(header: _buildFilterBar())),
-          ],
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          flex: 4,
+          child: ColoredBox(
+            color: AppColors.plum,
+            child: SingleChildScrollView(child: _buildHeader()),
+          ),
         ),
+        Expanded(flex: 5, child: _buildLedger(leading: [_buildFilters()])),
+      ],
+    );
+  }
+
+  Widget _buildHeader() {
+    return ColoredBox(
+      color: AppColors.plum,
+      child: BalanceHeader(
+        store: _store,
+        selectedDay: _filter.day,
+        onDaySelected: (day) => _setFilter(TransactionFilter(day: day)),
+        onEditBudget: _editBudget,
       ),
     );
   }
 
-  Widget _buildList({required Widget header}) {
-    final transactions = _store.filtered(_filter);
+  Widget _buildFilters() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: TypeSelector(
+            selected: _filter.type,
+            onSelected: (type) => _setFilter(TransactionFilter(type: type)),
+          ),
+        ),
+        CategoryTiles(
+          store: _store,
+          type: _filter.type ?? TransactionType.expense,
+          selected: _filter.category,
+          onSelected: (category) => _setFilter(
+            TransactionFilter(type: _filter.type, category: category),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLedger({required List<Widget> leading}) {
+    final entries = LedgerEntry.fromTransactions(_store.filtered(_filter));
+
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 104),
-      itemCount: transactions.isEmpty ? 2 : transactions.length + 1,
+      physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 24),
+      itemCount: leading.length + (entries.isEmpty ? 1 : entries.length),
       itemBuilder: (context, index) {
-        if (index == 0) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: header,
-          );
-        }
-        if (transactions.isEmpty) {
-          return _EmptyMessage(isFiltered: !_store.isEmpty);
-        }
-        final transaction = transactions[index - 1];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: TransactionTile(
+        if (index < leading.length) return leading[index];
+        if (entries.isEmpty) return _EmptyMessage(isFiltered: !_store.isEmpty);
+        return switch (entries[index - leading.length]) {
+          final DayEntry entry => DayRow(entry: entry),
+          TransactionEntry(:final transaction) => TransactionRow(
             key: ValueKey(transaction.id),
             transaction: transaction,
+            onTap: () => _openTransaction(transaction),
             onDismissed: () => _delete(transaction),
           ),
-        );
+        };
       },
+    );
+  }
+}
+
+class _AddBar extends StatelessWidget {
+  const _AddBar({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        minimum: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onPressed,
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Add transaction'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -187,26 +226,20 @@ class _EmptyMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40),
+      padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            isFiltered ? Icons.filter_alt_off_rounded : Icons.wallet_rounded,
-            size: 40,
-            color: scheme.primary,
-          ),
-          const SizedBox(height: 12),
           Text(
-            isFiltered ? 'Nothing matches this filter' : 'No transactions yet',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            isFiltered ? 'Nothing here yet' : 'No transactions yet',
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
             isFiltered
-                ? 'Choose another type or category.'
+                ? 'Choose another day, type or category.'
                 : 'Add your first income or expense to see your balance.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant),
           ),
         ],
       ),

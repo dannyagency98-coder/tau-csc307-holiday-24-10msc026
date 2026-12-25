@@ -1,5 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+abstract final class AppColors {
+  static const plum = Color(0xFF6B1840);
+  static const plumDeep = Color(0xFF4C0E2C);
+  static const rose = Color(0xFFF0C9DA);
+  static const mauve = Color(0xFFB9708F);
+  static const peach = Color(0xFFFFB88A);
+}
+
 abstract final class AppTheme {
   static ThemeData get light => _build(
     ColorScheme.fromSeed(seedColor: const Color(0xFF7A1F4B)).copyWith(
@@ -81,15 +89,6 @@ abstract final class AppTheme {
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
-        ),
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
-        extendedTextStyle: const TextStyle(
-          fontFamily: 'Bricolage Grotesque',
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(

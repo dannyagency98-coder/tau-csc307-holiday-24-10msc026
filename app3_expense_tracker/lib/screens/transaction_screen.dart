@@ -2,37 +2,44 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/transaction.dart';
-import '../utils/category_icons.dart';
+import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../utils/validators.dart';
+import '../widgets/amount_field.dart';
+import '../widgets/category_picker.dart';
 
-class AddTransactionScreen extends StatefulWidget {
-  const AddTransactionScreen({super.key});
+class TransactionScreen extends StatefulWidget {
+  const TransactionScreen({super.key, this.transaction});
+
+  final Transaction? transaction;
 
   @override
-  State<AddTransactionScreen> createState() => _AddTransactionScreenState();
+  State<TransactionScreen> createState() => _TransactionScreenState();
 }
 
-class _AddTransactionScreenState extends State<AddTransactionScreen> {
+class _TransactionScreenState extends State<TransactionScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _amountController = TextEditingController();
-  var _type = TransactionType.expense;
-  var _category = TransactionCategory.food;
-  var _date = DateUtils.dateOnly(DateTime.now());
+  late final _title = TextEditingController(text: widget.transaction?.title);
+  late final _amount = TextEditingController(
+    text: widget.transaction?.amount.toString().replaceFirst(
+      RegExp(r'\.0$'),
+      '',
+    ),
+  );
+  late var _category = widget.transaction?.category ?? TransactionCategory.food;
+  late var _date =
+      widget.transaction?.date ?? DateUtils.dateOnly(DateTime.now());
 
   @override
   void dispose() {
-    _titleController.dispose();
-    _amountController.dispose();
+    _title.dispose();
+    _amount.dispose();
     super.dispose();
   }
 
   void _selectType(TransactionType type) {
-    setState(() {
-      _type = type;
-      _category = TransactionCategory.forType(type).first;
-    });
+    if (type == _category.type) return;
+    setState(() => _category = TransactionCategory.forType(type).first);
   }
 
   Future<void> _pickDate() async {
@@ -52,9 +59,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     Navigator.pop(
       context,
       Transaction(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        title: _titleController.text.trim(),
-        amount: Validators.parseAmount(_amountController.text)!,
+        id:
+            widget.transaction?.id ??
+            DateTime.now().microsecondsSinceEpoch.toString(),
+        title: _title.text.trim(),
+        amount: Validators.parseAmount(_amount.text)!,
         category: _category,
         date: _date,
       ),
@@ -63,110 +72,95 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final isNew = widget.transaction == null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Add transaction')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SegmentedButton<TransactionType>(
-                      showSelectedIcon: false,
-                      segments: [
-                        for (final type in TransactionType.values)
-                          ButtonSegment(value: type, label: Text(type.label)),
-                      ],
-                      selected: {_type},
-                      onSelectionChanged: (types) => _selectType(types.first),
-                    ),
-                    const SizedBox(height: 24),
-                    TextFormField(
-                      key: const Key('amount-input'),
-                      controller: _amountController,
-                      validator: Validators.amount,
-                      textInputAction: TextInputAction.next,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Amount',
-                        prefixText: '₦ ',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      key: const Key('title-input'),
-                      controller: _titleController,
-                      validator: Validators.title,
-                      textCapitalization: TextCapitalization.sentences,
-                      inputFormatters: [LengthLimitingTextInputFormatter(60)],
-                      decoration: const InputDecoration(labelText: 'Title'),
-                    ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Category',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final category in TransactionCategory.forType(
-                          _type,
-                        ))
-                          ChoiceChip(
-                            avatar: Icon(
-                              category.icon,
-                              size: 18,
-                              color: _category == category
-                                  ? scheme.onPrimary
-                                  : scheme.primary,
-                            ),
-                            showCheckmark: false,
-                            label: Text(category.label),
-                            selected: _category == category,
-                            onSelected: (_) {
-                              setState(() => _category = category);
-                            },
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.calendar_today_rounded),
-                        title: const Text('Date'),
-                        subtitle: Text(Formatters.date(_date)),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: _pickDate,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    FilledButton(
-                      onPressed: _save,
-                      child: Text('Save ${_type.label.toLowerCase()}'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+      appBar: AppBar(
+        backgroundColor: AppColors.plum,
+        foregroundColor: Colors.white,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        title: Text(
+          isNew ? 'New transaction' : 'Edit transaction',
+          style: const TextStyle(
+            fontFamily: 'Bricolage Grotesque',
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
           ),
         ),
+      ),
+      body: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ColoredBox(
+                color: AppColors.plum,
+                child: AmountField(
+                  controller: _amount,
+                  type: _category.type,
+                  autofocus: isNew,
+                  onTypeChanged: _selectType,
+                ),
+              ),
+              SafeArea(
+                top: false,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: _buildDetails(isNew),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetails(bool isNew) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextFormField(
+            key: const Key('title-input'),
+            controller: _title,
+            validator: Validators.title,
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: [LengthLimitingTextInputFormatter(60)],
+            decoration: const InputDecoration(labelText: 'What was it for?'),
+          ),
+          const SizedBox(height: 20),
+          CategoryPicker(
+            type: _category.type,
+            selected: _category,
+            onSelected: (category) => setState(() => _category = category),
+          ),
+          const SizedBox(height: 12),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            onTap: _pickDate,
+            leading: const Icon(Icons.calendar_today_rounded),
+            title: Text(
+              Formatters.date(_date),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _save,
+            child: Text(
+              isNew
+                  ? 'Save ${_category.type.label.toLowerCase()}'
+                  : 'Save changes',
+            ),
+          ),
+        ],
       ),
     );
   }
