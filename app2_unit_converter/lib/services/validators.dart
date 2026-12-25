@@ -38,7 +38,7 @@ abstract final class Validators {
   }
 
   static String? previousCgpa(String? input) {
-    if (input == null || input.trim().isEmpty) return null;
+    if (input == null || input.trim().isEmpty) return 'Enter your CGPA';
     final value = parseNumber(input);
     if (value == null) return 'Enter a valid number';
     if (value < 0 || value > GpaCalculator.maxPoint) return 'Use 0 to 5';
@@ -46,7 +46,7 @@ abstract final class Validators {
   }
 
   static String? previousUnits(String? input) {
-    if (input == null || input.trim().isEmpty) return null;
+    if (input == null || input.trim().isEmpty) return 'Enter total units';
     final units = int.tryParse(input.trim());
     if (units == null) return 'Whole number only';
     if (units < 1) return 'Must be at least 1';

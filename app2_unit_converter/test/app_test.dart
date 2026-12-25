@@ -1,18 +1,30 @@
 import 'package:app2_unit_converter/app.dart';
+import 'package:app2_unit_converter/services/cgpa_storage.dart';
+import 'package:app2_unit_converter/state/cgpa_store.dart';
+import 'package:app2_unit_converter/widgets/value_ruler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 String textOf(WidgetTester tester, String key) {
   return tester.widget<Text>(find.byKey(Key(key))).data!;
 }
 
-Future<void> openCgpaTab(WidgetTester tester) async {
-  await tester.pumpWidget(const StudentToolsApp());
-  await tester.tap(find.text('CGPA'));
+Future<void> openApp(WidgetTester tester) async {
+  final store = CgpaStore(CgpaStorage());
+  await store.load();
+  await tester.pumpWidget(StudentToolsApp(key: UniqueKey(), store: store));
   await tester.pumpAndSettle();
 }
 
+Future<void> openCgpaTab(WidgetTester tester) async {
+  await openApp(tester);
+  await tapVisible(tester, find.text('CGPA'));
+}
+
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
@@ -23,32 +35,50 @@ Future<void> addCourse(
   WidgetTester tester,
   String code,
   String units, {
-  String? grade,
+  String grade = 'A',
 }) async {
+  await tapVisible(tester, find.text('Add a course'));
   await tester.enterText(find.byKey(const Key('course-code')), code);
   await tester.enterText(find.byKey(const Key('course-units')), units);
-  if (grade != null) {
-    await tapVisible(tester, find.byKey(const Key('course-grade')));
-    await tester.tap(find.text(grade).last);
-    await tester.pumpAndSettle();
-  }
+  await tapVisible(tester, find.byKey(Key('grade-$grade')));
   await tapVisible(tester, find.text('Add course'));
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('converts while typing and after a swap', (tester) async {
-    await tester.pumpWidget(const StudentToolsApp());
+    await openApp(tester);
     await tester.enterText(find.byKey(const Key('converter-input')), '100');
     await tester.pump();
     expect(textOf(tester, 'converter-result'), '212');
 
     await tester.tap(find.byTooltip('Swap units'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(textOf(tester, 'converter-result'), '37.7778');
   });
 
+  testWidgets('dragging the ruler changes the value', (tester) async {
+    await openApp(tester);
+    await tester.drag(find.byType(ValueRuler), const Offset(-110, 0));
+    await tester.pumpAndSettle();
+    final input = tester.widget<TextField>(
+      find.byKey(const Key('converter-input')),
+    );
+    expect(double.parse(input.controller!.text), greaterThan(25));
+  });
+
+  testWidgets('the ruler stops at zero for lengths', (tester) async {
+    await openApp(tester);
+    await tester.tap(find.text('Length'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ValueRuler), const Offset(700, 0));
+    await tester.pumpAndSettle();
+    expect(textOf(tester, 'converter-result'), '0');
+  });
+
   testWidgets('shows errors instead of crashing on bad input', (tester) async {
-    await tester.pumpWidget(const StudentToolsApp());
+    await openApp(tester);
     await tester.tap(find.text('Length'));
     await tester.pumpAndSettle();
 
@@ -63,17 +93,33 @@ void main() {
     expect(textOf(tester, 'converter-result'), '–');
   });
 
-  testWidgets('adds and removes courses', (tester) async {
+  testWidgets('adds, removes and restores courses', (tester) async {
     await openCgpaTab(tester);
     await addCourse(tester, 'csc 307', '3');
     expect(textOf(tester, 'gpa-value'), '5.00');
 
-    await addCourse(tester, 'GST 301', '1', grade: 'C (3)');
+    await addCourse(tester, 'GST 301', '1', grade: 'C');
     expect(textOf(tester, 'gpa-value'), '4.50');
 
     await tapVisible(tester, find.byTooltip('Remove GST 301'));
     expect(textOf(tester, 'gpa-value'), '5.00');
-    expect(find.byTooltip('Remove CSC 307'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(textOf(tester, 'gpa-value'), '4.50');
+  });
+
+  testWidgets('edits a course and keeps it after a restart', (tester) async {
+    await openCgpaTab(tester);
+    await addCourse(tester, 'CSC 307', '3');
+
+    await tapVisible(tester, find.text('CSC 307'));
+    await tapVisible(tester, find.byKey(const Key('grade-B')));
+    await tapVisible(tester, find.text('Save changes'));
+    expect(textOf(tester, 'gpa-value'), '4.00');
+
+    await openCgpaTab(tester);
+    expect(textOf(tester, 'gpa-value'), '4.00');
   });
 
   testWidgets('blocks incomplete or negative courses', (tester) async {
@@ -81,16 +127,15 @@ void main() {
     await addCourse(tester, '', '-3');
     expect(find.text('Enter a course'), findsOneWidget);
     expect(find.text('Use 1 to 12'), findsOneWidget);
-    expect(textOf(tester, 'gpa-value'), '0.00');
   });
 
   testWidgets('includes a previous CGPA', (tester) async {
     await openCgpaTab(tester);
     await addCourse(tester, 'CSC 307', '3');
-    await tapVisible(tester, find.text('Include previous CGPA'));
+    await tapVisible(tester, find.text('Previous CGPA'));
     await tester.enterText(find.byKey(const Key('previous-cgpa')), '3');
     await tester.enterText(find.byKey(const Key('previous-units')), '3');
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Save CGPA'));
     expect(textOf(tester, 'gpa-value'), '4.00');
   });
 

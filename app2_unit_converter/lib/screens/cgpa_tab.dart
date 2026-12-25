@@ -2,116 +2,154 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/course.dart';
 import '../services/gpa_calculator.dart';
-import '../widgets/adaptive_tab_layout.dart';
-import '../widgets/course_form.dart';
-import '../widgets/previous_record_fields.dart';
-import '../widgets/result_card.dart';
+import '../state/cgpa_store.dart';
+import '../theme/app_theme.dart';
+import '../widgets/course_row.dart';
+import '../widgets/course_sheet.dart';
+import '../widgets/form_sheet.dart';
+import '../widgets/gpa_gauge.dart';
+import '../widgets/previous_record_sheet.dart';
+import '../widgets/split_panel.dart';
 
-class CgpaTab extends StatefulWidget {
-  const CgpaTab({super.key});
+class CgpaTab extends StatelessWidget {
+  const CgpaTab({super.key, required this.store});
 
-  @override
-  State<CgpaTab> createState() => _CgpaTabState();
-}
+  final CgpaStore store;
 
-class _CgpaTabState extends State<CgpaTab> with AutomaticKeepAliveClientMixin {
-  final List<Course> _courses = [];
-  AcademicRecord? _previous;
-
-  @override
-  bool get wantKeepAlive => true;
-
-  void _addCourse(Course course) {
-    setState(() => _courses.add(course));
+  Future<void> _openCourse(BuildContext context, [Course? course]) async {
+    final result = await showFormSheet<Course>(
+      context,
+      CourseSheet(course: course),
+    );
+    if (result != null) await store.save(result);
   }
 
-  void _removeCourse(Course course) {
-    setState(() => _courses.remove(course));
-    ScaffoldMessenger.of(context)
+  Future<void> _openPreviousRecord(BuildContext context) async {
+    final result = await showFormSheet<PreviousRecordResult>(
+      context,
+      PreviousRecordSheet(record: store.previous),
+    );
+    if (result != null) await store.setPrevious(result.record);
+  }
+
+  Future<void> _remove(BuildContext context, Course course) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final index = await store.remove(course);
+    messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('${course.code} removed')));
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          content: Text('${course.code} removed'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => store.insert(index, course),
+          ),
+        ),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
-    return AdaptiveTabLayout(
-      primary: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) =>
+          SplitPanel(hero: _buildGauge(), content: _buildCourses(context)),
+    );
+  }
+
+  Widget _buildGauge() {
+    final courses = store.courses;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      child: Column(
         children: [
-          ResultCard(courses: _courses, previous: _previous),
-          const SizedBox(height: 24),
-          CourseForm(onSubmit: _addCourse),
-          const SizedBox(height: 16),
-          PreviousRecordFields(
-            onChanged: (record) => setState(() => _previous = record),
+          GpaGauge(
+            value: store.result,
+            title: store.previous == null ? 'GPA' : 'CGPA',
+            caption: store.hasResult
+                ? GpaCalculator.classOfDegree(store.result)
+                : 'Add your first course',
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(child: _Stat('${courses.length}', 'Courses')),
+              Expanded(
+                child: _Stat('${GpaCalculator.totalUnits(courses)}', 'Units'),
+              ),
+              Expanded(
+                child: _Stat('${GpaCalculator.totalPoints(courses)}', 'Points'),
+              ),
+              if (store.previous != null)
+                Expanded(child: _Stat(store.gpa.toStringAsFixed(2), 'GPA')),
+            ],
           ),
         ],
       ),
-      secondary: _CourseList(courses: _courses, onRemove: _removeCourse),
+    );
+  }
+
+  Widget _buildCourses(BuildContext context) {
+    final previous = store.previous;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          onPressed: () => _openCourse(context),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Add a course'),
+        ),
+        const SizedBox(height: 12),
+        for (final course in store.courses) ...[
+          CourseRow(
+            key: ValueKey(course.id),
+            course: course,
+            onTap: () => _openCourse(context, course),
+            onRemove: () => _remove(context, course),
+          ),
+          const Divider(height: 1),
+        ],
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          onTap: () => _openPreviousRecord(context),
+          title: const Text(
+            'Previous CGPA',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            previous == null
+                ? 'Add it to include earlier semesters'
+                : '${previous.cgpa} over ${previous.units} units',
+          ),
+          trailing: Icon(Icons.chevron_right_rounded, color: scheme.primary),
+        ),
+      ],
     );
   }
 }
 
-class _CourseList extends StatelessWidget {
-  const _CourseList({required this.courses, required this.onRemove});
+class _Stat extends StatelessWidget {
+  const _Stat(this.value, this.label);
 
-  final List<Course> courses;
-  final ValueChanged<Course> onRemove;
+  final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Courses',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 10),
-        if (courses.isEmpty)
-          Text(
-            'Courses you add will be listed here.',
-            style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant),
-          )
-        else
-          Card(
-            child: Column(
-              children: [
-                for (final course in courses) ...[
-                  ListTile(
-                    contentPadding: const EdgeInsets.only(left: 16, right: 8),
-                    leading: CircleAvatar(
-                      backgroundColor: scheme.primary.withValues(alpha: 0.12),
-                      child: Text(
-                        course.grade.label,
-                        style: TextStyle(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    title: Text(
-                      course.code,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      '${course.units} ${course.units == 1 ? 'unit' : 'units'}, '
-                      '${course.qualityPoints} points',
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Remove ${course.code}',
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => onRemove(course),
-                    ),
-                  ),
-                  if (!identical(course, courses.last))
-                    const Divider(height: 1),
-                ],
-              ],
-            ),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
           ),
+        ),
+        Text(label, style: const TextStyle(color: AppColors.sky, fontSize: 14)),
       ],
     );
   }

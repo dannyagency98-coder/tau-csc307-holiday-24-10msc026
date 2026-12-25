@@ -1,14 +1,9 @@
+import '../models/academic_record.dart';
 import '../models/course.dart';
-
-class AcademicRecord {
-  const AcademicRecord({required this.cgpa, required this.units});
-
-  final double cgpa;
-  final int units;
-}
 
 abstract final class GpaCalculator {
   static const maxPoint = 5.0;
+  static const classBoundaries = [1.0, 1.5, 2.4, 3.5, 4.5];
 
   static int totalUnits(List<Course> courses) {
     return courses.fold(0, (total, course) => total + course.units);

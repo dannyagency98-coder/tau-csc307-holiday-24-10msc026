@@ -1,3 +1,4 @@
+import 'package:app2_unit_converter/models/academic_record.dart';
 import 'package:app2_unit_converter/models/course.dart';
 import 'package:app2_unit_converter/models/unit_category.dart';
 import 'package:app2_unit_converter/services/gpa_calculator.dart';
@@ -57,9 +58,9 @@ void main() {
 
   group('GpaCalculator', () {
     const courses = [
-      Course(code: 'CSC 307', units: 3, grade: Grade.a),
-      Course(code: 'CSC 301', units: 3, grade: Grade.b),
-      Course(code: 'GST 301', units: 2, grade: Grade.c),
+      Course(id: '1', code: 'CSC 307', units: 3, grade: Grade.a),
+      Course(id: '2', code: 'CSC 301', units: 3, grade: Grade.b),
+      Course(id: '3', code: 'GST 301', units: 2, grade: Grade.c),
     ];
 
     test('weights grades by credit units', () {

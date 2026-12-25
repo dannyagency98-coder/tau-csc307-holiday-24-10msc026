@@ -1,10 +1,15 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../state/cgpa_store.dart';
+import '../theme/app_theme.dart';
 import 'cgpa_tab.dart';
 import 'converter_tab.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.store});
+
+  final CgpaStore store;
 
   @override
   Widget build(BuildContext context) {
@@ -12,14 +17,22 @@ class HomeScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          titleSpacing: 20,
-          title: const Text('Student tools'),
+          toolbarHeight: 0,
+          backgroundColor: AppColors.cobalt,
+          systemOverlayStyle: SystemUiOverlayStyle.light,
           bottom: const TabBar(
-            indicatorSize: TabBarIndicatorSize.tab,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            padding: EdgeInsets.symmetric(horizontal: 4),
+            dividerColor: Colors.transparent,
+            indicatorColor: AppColors.amber,
+            indicatorWeight: 4,
+            labelColor: Colors.white,
+            unselectedLabelColor: AppColors.sky,
             labelStyle: TextStyle(
               fontFamily: 'Bricolage Grotesque',
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
             ),
             tabs: [
               Tab(text: 'Converter'),
@@ -27,8 +40,11 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: const SafeArea(
-          child: TabBarView(children: [ConverterTab(), CgpaTab()]),
+        body: TabBarView(
+          children: [
+            const ConverterTab(),
+            CgpaTab(store: store),
+          ],
         ),
       ),
     );

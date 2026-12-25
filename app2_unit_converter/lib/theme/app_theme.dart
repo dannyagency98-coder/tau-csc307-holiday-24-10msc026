@@ -1,5 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+abstract final class AppColors {
+  static const cobalt = Color(0xFF1D3FBB);
+  static const cobaltDeep = Color(0xFF16318F);
+  static const sky = Color(0xFFC6D0F8);
+  static const amber = Color(0xFFFFC857);
+}
+
 abstract final class AppTheme {
   static ThemeData get light => _build(
     ColorScheme.fromSeed(seedColor: const Color(0xFF1D3FBB)).copyWith(
