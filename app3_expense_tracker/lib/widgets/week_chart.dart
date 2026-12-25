@@ -36,6 +36,8 @@ class WeekChart extends StatelessWidget {
     final highest = totals.reduce(math.max);
     final weekTotal = totals.fold<double>(0, (sum, total) => sum + total);
     final day = selectedDay;
+    if (day == null && weekTotal == 0) return const SizedBox.shrink();
+
     final summary = day == null
         ? '${Formatters.money(weekTotal)} spent in the last 7 days'
         : '${Formatters.money(store.spentOn(day))} spent, ${Formatters.day(day)}';
@@ -43,6 +45,7 @@ class WeekChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const SizedBox(height: 24),
         Text(
           summary,
           key: const Key('chart-summary'),

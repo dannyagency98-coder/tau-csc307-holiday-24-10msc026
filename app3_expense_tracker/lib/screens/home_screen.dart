@@ -136,7 +136,12 @@ class _HomeScreenState extends State<HomeScreen> {
             builder: (context, constraints) {
               return constraints.maxWidth >= _wideBreakpoint
                   ? _buildWide()
-                  : _buildLedger(leading: [_buildHeader(), _buildFilters()]);
+                  : _buildLedger(
+                      leading: [
+                        _buildHeader(),
+                        if (!_store.isEmpty) _buildFilters(),
+                      ],
+                    );
             },
           );
         },
@@ -155,7 +160,10 @@ class _HomeScreenState extends State<HomeScreen> {
             child: SingleChildScrollView(child: _buildHeader()),
           ),
         ),
-        Expanded(flex: 5, child: _buildLedger(leading: [_buildFilters()])),
+        Expanded(
+          flex: 5,
+          child: _buildLedger(leading: [if (!_store.isEmpty) _buildFilters()]),
+        ),
       ],
     );
   }
