@@ -5,6 +5,7 @@ import '../models/note_filter.dart';
 import '../state/note_store.dart';
 import '../widgets/note_card.dart';
 import '../widgets/note_search_field.dart';
+import '../widgets/progress_card.dart';
 import 'note_editor_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -129,6 +130,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!_store.isEmpty) ...[
+          ProgressCard(
+            done: _store.count(NoteFilter.done),
+            total: _store.count(NoteFilter.all),
+          ),
+          const SizedBox(height: 24),
+        ],
         NoteSearchField(
           controller: _searchController,
           onChanged: (_) => setState(() {}),
