@@ -85,6 +85,23 @@ class _ConverterTabState extends State<ConverterTab>
     _setValue(conversion.value);
   }
 
+  void _removeSaved(SavedConversion conversion) {
+    final index = widget.store.saved.indexOf(conversion);
+    _toggleSaved(conversion);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          content: const Text('Conversion removed'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => widget.store.restore(conversion, index),
+          ),
+        ),
+      );
+  }
+
   void _toggleSaved(SavedConversion conversion) {
     HapticFeedback.selectionClick();
     widget.store.toggle(conversion);
@@ -199,7 +216,7 @@ class _ConverterTabState extends State<ConverterTab>
           SavedConversions(
             conversions: widget.store.saved,
             onSelected: _openSaved,
-            onRemoved: _toggleSaved,
+            onRemoved: _removeSaved,
           ),
         ],
       ],

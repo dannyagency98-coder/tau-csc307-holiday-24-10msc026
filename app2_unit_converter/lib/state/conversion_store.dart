@@ -27,4 +27,11 @@ class ConversionStore extends ChangeNotifier {
     notifyListeners();
     await _storage.save(_saved);
   }
+
+  Future<void> restore(SavedConversion conversion, int index) async {
+    if (contains(conversion)) return;
+    _saved.insert(index.clamp(0, _saved.length), conversion);
+    notifyListeners();
+    await _storage.save(_saved);
+  }
 }

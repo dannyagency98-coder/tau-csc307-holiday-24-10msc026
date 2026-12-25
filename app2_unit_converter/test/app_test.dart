@@ -122,6 +122,10 @@ void main() {
     await tester.tap(find.byTooltip('Remove saved conversion'));
     await tester.pumpAndSettle();
     expect(find.text('Saved'), findsNothing);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsOneWidget);
   });
 
   testWidgets('adds, removes and restores courses', (tester) async {
@@ -168,6 +172,27 @@ void main() {
     await tester.enterText(find.byKey(const Key('previous-units')), '3');
     await tapVisible(tester, find.text('Save CGPA'));
     expect(textOf(tester, 'gpa-value'), '4.00');
+  });
+
+  testWidgets('finishes a semester and can undo it', (tester) async {
+    await openCgpaTab(tester);
+    await addCourse(tester, 'CSC 307', '3');
+    await addCourse(tester, 'GST 301', '3', grade: 'C');
+    await tapVisible(tester, find.text('Finish semester'));
+    expect(textOf(tester, 'gpa-value'), '4.00');
+    expect(find.text('4.00 over 6 units'), findsOneWidget);
+    expect(find.text('CSC 307'), findsNothing);
+    expect(find.text('Finish semester'), findsNothing);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('CSC 307'), findsOneWidget);
+    expect(find.text('Add it to include earlier semesters'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Finish semester'));
+    await openCgpaTab(tester);
+    await addCourse(tester, 'CSC 401', '6');
+    expect(textOf(tester, 'gpa-value'), '4.50');
   });
 
   testWidgets('plans for a target CGPA', (tester) async {
