@@ -170,32 +170,36 @@ class _HomeScreenState extends State<HomeScreen> {
       constraints: BoxConstraints(
         minHeight: MediaQuery.sizeOf(context).height / 2,
       ),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final filter in NoteFilter.values)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      showCheckmark: false,
-                      label: Text('${filter.label} ${_store.count(filter)}'),
-                      selected: _filter == filter,
-                      onSelected: (_) => setState(() => _filter = filter),
+          if (!_store.isEmpty)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(left: 20, right: 12, bottom: 16),
+              child: Row(
+                children: [
+                  for (final filter in NoteFilter.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        showCheckmark: false,
+                        label: Text('${filter.label} ${_store.count(filter)}'),
+                        selected: _filter == filter,
+                        onSelected: (_) => setState(() => _filter = filter),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
           if (notes.isEmpty)
             _EmptyMessage(hasNotes: !_store.isEmpty)
           else
-            NoteWall(notes: notes, cardBuilder: _buildCard),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: NoteWall(notes: notes, cardBuilder: _buildCard),
+            ),
         ],
       ),
     );
@@ -258,7 +262,7 @@ class _EmptyMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 24, 4, 0),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

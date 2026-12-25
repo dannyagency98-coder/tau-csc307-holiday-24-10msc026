@@ -4,8 +4,7 @@ enum NoteFilter {
   all('All'),
   open('To do'),
   due('Due'),
-  done('Done'),
-  pinned('Pinned');
+  done('Done');
 
   const NoteFilter(this.label);
 
@@ -16,6 +15,5 @@ enum NoteFilter {
     NoteFilter.open => !note.isDone,
     NoteFilter.due => note.dueDate != null && !note.isDone,
     NoteFilter.done => note.isDone,
-    NoteFilter.pinned => note.isPinned,
   };
 }
