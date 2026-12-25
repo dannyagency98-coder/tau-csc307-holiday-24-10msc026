@@ -14,13 +14,15 @@ class DueDateButton extends StatelessWidget {
   final ValueChanged<DateTime?> onChanged;
 
   Future<void> _pick(BuildContext context) async {
+    FocusScope.of(context).unfocus();
     final today = dateOnly(DateTime.now());
     final current = dueDate ?? today;
+    final latest = DateTime(today.year + 5, 12, 31);
     final picked = await showDatePicker(
       context: context,
       initialDate: current,
       firstDate: current.isBefore(today) ? current : today,
-      lastDate: DateTime(today.year + 5, 12, 31),
+      lastDate: current.isAfter(latest) ? current : latest,
     );
     if (picked != null) onChanged(picked);
   }

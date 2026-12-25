@@ -15,9 +15,11 @@ String formatDueDate(DateTime dueDate, {DateTime? now}) {
   if (dueDate == DateTime(current.year, current.month, current.day + 1)) {
     return 'Due tomorrow';
   }
+  final isFarAway = dueDate.difference(current).inDays.abs() > 300;
+  final year = isFarAway ? ' ${dueDate.year}' : '';
   return switch (dueStatus(dueDate, now: current)) {
-    DueStatus.overdue => 'Overdue, ${DateFormat('d MMM').format(dueDate)}',
+    DueStatus.overdue => 'Overdue, ${DateFormat('d MMM').format(dueDate)}$year',
     DueStatus.today => 'Due today',
-    DueStatus.upcoming => 'Due ${DateFormat('EEE d MMM').format(dueDate)}',
+    DueStatus.upcoming => 'Due ${DateFormat('EEE d MMM').format(dueDate)}$year',
   };
 }

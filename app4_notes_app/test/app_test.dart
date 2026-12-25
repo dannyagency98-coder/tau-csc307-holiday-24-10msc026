@@ -148,6 +148,15 @@ void main() {
     expect(find.text('No notes yet'), findsOneWidget);
   });
 
+  testWidgets('shows a new note even when a filter is on', (tester) async {
+    await openApp(tester);
+    await tapVisible(tester, find.text('Due 0'));
+    await tester.enterText(find.byKey(const Key('search-input')), 'exam');
+    await addNote(tester, 'Buy bread', '');
+    expect(find.text('Buy bread'), findsOneWidget);
+    expect(find.text('All 1'), findsOneWidget);
+  });
+
   for (final size in const [Size(320, 568), Size(844, 390), Size(1280, 800)]) {
     testWidgets('fits ${size.width}x${size.height} with large text', (
       tester,

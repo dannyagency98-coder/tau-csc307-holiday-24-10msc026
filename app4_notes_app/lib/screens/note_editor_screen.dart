@@ -122,9 +122,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   Future<void> _confirmDiscard() async {
+    FocusScope.of(context).unfocus();
     final shouldDiscard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Discard changes?'),
         content: const Text('Your edits to this note have not been saved.'),
         actions: [

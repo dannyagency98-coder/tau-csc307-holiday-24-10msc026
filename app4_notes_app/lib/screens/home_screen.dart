@@ -27,10 +27,19 @@ class _HomeScreenState extends State<HomeScreen> {
   final _searchController = TextEditingController();
   var _filter = NoteFilter.all;
 
+  late final AppLifecycleListener _lifecycle;
+
   NoteStore get _store => widget.store;
 
   @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  }
+
+  @override
   void dispose() {
+    _lifecycle.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -44,8 +53,17 @@ class _HomeScreenState extends State<HomeScreen> {
     if (result.isDeleted) {
       await _delete(result.note);
     } else {
+      _showNote(result.note);
       await _store.save(result.note);
     }
+  }
+
+  void _showNote(Note note) {
+    if (_filter.matches(note) && note.contains(_searchController.text)) return;
+    setState(() {
+      _filter = NoteFilter.all;
+      _searchController.clear();
+    });
   }
 
   Future<void> _delete(Note note) async {

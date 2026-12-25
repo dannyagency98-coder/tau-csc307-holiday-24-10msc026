@@ -82,6 +82,7 @@ void main() {
     expect(formatDueDate(DateTime(2026, 12, 25), now: now), 'Due today');
     expect(formatDueDate(DateTime(2026, 12, 26), now: now), 'Due tomorrow');
     expect(formatDueDate(DateTime(2027, 1, 6), now: now), 'Due Wed 6 Jan');
+    expect(formatDueDate(DateTime(2029, 1, 6), now: now), 'Due Sat 6 Jan 2029');
   });
 
   test('older notes without a colour use the default', () {
