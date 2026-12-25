@@ -25,9 +25,9 @@ Code: [`app1_profile_card`](app1_profile_card)
 **Features**
 
 - Avatar, name, matric number, department, level and bio
-- Contact list; tap a row to copy it
+- Contact list; tap a row to email, call or open GitHub, or copy it with the button beside it
 - Light and dark mode switch
-- Edit screen for every detail, including the photo
+- Edit screen for every detail, including the photo, with a warning before unsaved changes are lost
 - Barcode of the matric number on the back of the card
 
 **Extras**
@@ -58,13 +58,13 @@ Code: [`app2_unit_converter`](app2_unit_converter)
 
 - Live temperature, length and weight conversion, by typing or dragging the ruler
 - GPA on the 5.0 scale as courses are added, edited or removed
-- Previous CGPA can be included
+- Previous CGPA can be included, and **Finish semester** adds the current courses to it
 - Clear messages for empty, negative or non-numeric input
 
 **Extras**
 
 - **Target planner** that shows the GPA needed to reach a chosen CGPA
-- **Saved conversions** that reopen with one tap
+- **Saved conversions** that reopen with one tap, with Undo when one is removed
 
 <table>
   <tr>
@@ -91,7 +91,8 @@ Code: [`app3_expense_tracker`](app3_expense_tracker)
 - Separate screen to add or edit a transaction, with category and date picker
 - Filter by type, category or day
 - Swipe left to delete, with Undo
-- Spending budget with progress
+- Monthly budget that starts again each month and warns when it is passed
+- Amount shown in naira while it is typed
 
 **Extras**
 
@@ -121,13 +122,14 @@ Code: [`app4_notes_app`](app4_notes_app)
 
 - Create, read, edit and delete notes, with Undo
 - Mark as done, pin to the top and choose a paper colour
+- Filter by all, to do, due or done
 - Search titles, text and checklist items while typing
 - Saved as JSON with `shared_preferences`
 
 **Extras**
 
 - **Checklists** that can be ticked from the note card
-- **Due dates** with badges and a filter sorted by date
+- **Due dates** with badges, sorted by date in the Due filter
 
 <table>
   <tr>
