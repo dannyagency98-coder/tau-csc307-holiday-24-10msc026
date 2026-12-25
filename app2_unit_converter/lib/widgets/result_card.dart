@@ -31,36 +31,27 @@ class ResultCard extends StatelessWidget {
             record == null ? 'Your GPA' : 'Your CGPA',
             style: const TextStyle(color: muted, fontSize: 15),
           ),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 12,
-            children: [
-              Text(
-                headline.toStringAsFixed(2),
-                key: const Key('gpa-value'),
-                style: const TextStyle(
-                  color: foreground,
-                  fontSize: 64,
-                  height: 1.1,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  hasResult
-                      ? GpaCalculator.classOfDegree(headline)
-                      : 'Add a course to begin',
-                  style: const TextStyle(
-                    color: foreground,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            headline.toStringAsFixed(2),
+            key: const Key('gpa-value'),
+            style: const TextStyle(
+              color: foreground,
+              fontSize: 64,
+              height: 1.1,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          const SizedBox(height: 12),
+          Text(
+            hasResult
+                ? GpaCalculator.classOfDegree(headline)
+                : 'Add a course to begin',
+            style: const TextStyle(
+              color: foreground,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 16),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
