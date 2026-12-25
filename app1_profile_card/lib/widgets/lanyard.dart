@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/card_colors.dart';
 
 class Lanyard extends StatelessWidget {
   const Lanyard({super.key, required this.height});
@@ -12,24 +12,26 @@ class Lanyard extends StatelessWidget {
     return ExcludeSemantics(
       child: CustomPaint(
         size: Size(48, height),
-        painter: const _LanyardPainter(),
+        painter: _LanyardPainter(CardColors.of(context).accent),
       ),
     );
   }
 }
 
 class _LanyardPainter extends CustomPainter {
-  const _LanyardPainter();
+  const _LanyardPainter(this.color);
 
   static const _strapReach = 400.0;
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.width / 2;
     final buckleTop = size.height - 46;
-    final strap = Paint()..color = AppColors.ochre;
+    final strap = Paint()..color = color;
     final stitch = Paint()
-      ..color = const Color(0xFFB57F1F)
+      ..color = Color.lerp(color, Colors.black, 0.25)!
       ..strokeWidth = 1.5;
     final metal = Paint()
       ..color = const Color(0xFFCBD3CD)
@@ -68,5 +70,7 @@ class _LanyardPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LanyardPainter oldDelegate) => false;
+  bool shouldRepaint(_LanyardPainter oldDelegate) {
+    return oldDelegate.color != color;
+  }
 }

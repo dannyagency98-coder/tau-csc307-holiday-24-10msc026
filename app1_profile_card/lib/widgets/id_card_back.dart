@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/student.dart';
 import '../theme/app_theme.dart';
+import '../theme/card_colors.dart';
 import 'code39_barcode.dart';
 import 'engraved_pattern.dart';
 import 'id_card_surface.dart';
@@ -13,8 +14,9 @@ class IdCardBack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = CardColors.of(context);
     return IdCardSurface(
-      color: AppColors.forest,
+      color: colors.base,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -38,10 +40,10 @@ class IdCardBack extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      const Text(
+                      Text(
                         'Please get in touch with its owner.',
                         style: TextStyle(
-                          color: Color(0xFFC9DCCF),
+                          color: colors.soft,
                           fontSize: 15,
                           height: 1.4,
                         ),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/card_colors.dart';
 
 class StudentPhoto extends StatelessWidget {
   const StudentPhoto({
@@ -18,13 +19,14 @@ class StudentPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = CardColors.of(context);
     final source = photo;
     return CircleAvatar(
       radius: radius,
-      backgroundColor: AppColors.ochre,
+      backgroundColor: colors.accent,
       child: CircleAvatar(
         radius: radius - 5,
-        backgroundColor: AppColors.forestDeep,
+        backgroundColor: colors.deep,
         foregroundImage: source == null
             ? null
             : MemoryImage(base64Decode(source)),

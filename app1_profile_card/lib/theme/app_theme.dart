@@ -1,40 +1,43 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/card_design.dart';
+
 abstract final class AppColors {
-  static const forest = Color(0xFF14532D);
-  static const forestDeep = Color(0xFF0D3B20);
-  static const ochre = Color(0xFFE0A63A);
   static const paper = Color(0xFFF6F1E3);
-  static const ink = Color(0xFF17231B);
+  static const ink = Color(0xFF1B1E1C);
+  static const inkSoft = Color(0xFF6B6650);
 }
 
 abstract final class AppTheme {
-  static ThemeData get light => _build(
-    ColorScheme.fromSeed(seedColor: AppColors.forest).copyWith(
-      primary: AppColors.forest,
-      surface: const Color(0xFFFAFAF7),
+  static ThemeData light(CardDesign design) => _build(
+    design,
+    ColorScheme.fromSeed(seedColor: design.colors.base).copyWith(
+      primary: design.colors.base,
+      surface: const Color(0xFFFAF9F6),
       surfaceContainer: Colors.white,
       onSurface: AppColors.ink,
-      onSurfaceVariant: const Color(0xFF56645A),
-      outlineVariant: const Color(0xFFDDE3DC),
+      onSurfaceVariant: const Color(0xFF5D625E),
+      outlineVariant: const Color(0xFFE2E1DB),
     ),
   );
 
-  static ThemeData get dark => _build(
+  static ThemeData dark(CardDesign design) => _build(
+    design,
     ColorScheme.fromSeed(
-      seedColor: AppColors.forest,
+      seedColor: design.colors.base,
       brightness: Brightness.dark,
     ).copyWith(
-      primary: const Color(0xFF8FD3A5),
-      surface: const Color(0xFF0E1511),
-      surfaceContainer: const Color(0xFF17211B),
-      onSurface: const Color(0xFFE9EFE9),
-      onSurfaceVariant: const Color(0xFFA5B3A9),
-      outlineVariant: const Color(0xFF2A372F),
+      primary: design.colors.soft,
+      onPrimary: design.colors.deep,
+      surface: const Color(0xFF111312),
+      surfaceContainer: const Color(0xFF1B1E1C),
+      onSurface: const Color(0xFFEDEEEB),
+      onSurfaceVariant: const Color(0xFFADB2AE),
+      outlineVariant: const Color(0xFF303532),
     ),
   );
 
-  static ThemeData _build(ColorScheme scheme) {
+  static ThemeData _build(CardDesign design, ColorScheme scheme) {
     final fieldBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: scheme.outlineVariant),
@@ -42,6 +45,7 @@ abstract final class AppTheme {
 
     return ThemeData(
       colorScheme: scheme,
+      extensions: [design.colors],
       scaffoldBackgroundColor: scheme.surface,
       fontFamily: 'Bricolage Grotesque',
       appBarTheme: AppBarTheme(
@@ -81,6 +85,11 @@ abstract final class AppTheme {
           minimumSize: const Size(64, 52),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: 'Bricolage Grotesque',
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),

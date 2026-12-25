@@ -1,9 +1,12 @@
 import 'package:app1_profile_card/app.dart';
 import 'package:app1_profile_card/data/student_data.dart';
+import 'package:app1_profile_card/models/card_design.dart';
 import 'package:app1_profile_card/services/profile_storage.dart';
 import 'package:app1_profile_card/state/profile_store.dart';
+import 'package:app1_profile_card/utils/contact_card_format.dart';
 import 'package:app1_profile_card/widgets/hanging_id_card.dart';
 import 'package:app1_profile_card/widgets/id_card_back.dart';
+import 'package:app1_profile_card/widgets/qr_code_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -80,6 +83,33 @@ void main() {
     expect(find.text('new@tau.edu.ng'), findsOneWidget);
   });
 
+  testWidgets('changes and remembers the card colour', (tester) async {
+    await openApp(tester);
+    Color primary() =>
+        Theme.of(tester.element(find.byType(Scaffold))).colorScheme.primary;
+
+    await tapVisible(tester, find.text('Burgundy'));
+    expect(primary(), CardDesign.burgundy.colors.base);
+
+    await openApp(tester);
+    expect(primary(), CardDesign.burgundy.colors.base);
+  });
+
+  testWidgets('opens the contact QR code', (tester) async {
+    await openApp(tester);
+    await tester.tap(find.byTooltip('Show contact QR code'));
+    await tester.pumpAndSettle();
+    expect(find.byType(QrCodeView), findsOneWidget);
+  });
+
+  test('writes a contact card that phones can read', () {
+    final lines = toVCard(defaultStudent).split('\n');
+    expect(lines.first, 'BEGIN:VCARD');
+    expect(lines, contains('FN:Adhazor Daniel'));
+    expect(lines, contains('TEL;TYPE=CELL:+2349012940205'));
+    expect(lines, contains('TITLE:Computer Science\\, 300 Level'));
+  });
+
   for (final size in const [Size(320, 568), Size(844, 390), Size(1280, 800)]) {
     testWidgets('fits ${size.width}x${size.height} with large text', (
       tester,
@@ -91,6 +121,11 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
       await openApp(tester);
+      await tester.tap(find.byTooltip('Show contact QR code'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Edit profile'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

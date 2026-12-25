@@ -96,6 +96,25 @@ class _HangingIdCardState extends State<HangingIdCard>
     );
   }
 
+  Widget _buildSheen(double strength) {
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: LinearGradient(
+            begin: Alignment(-2.4 + strength * 3, -1),
+            end: Alignment(-0.4 + strength * 3, 1),
+            colors: [
+              Colors.white.withValues(alpha: 0),
+              Colors.white.withValues(alpha: 0.35 * strength),
+              Colors.white.withValues(alpha: 0),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildLanyardAndCard() {
     final angle = _flip.value * math.pi;
     final showsFront = math.cos(angle) >= 0;
@@ -113,9 +132,14 @@ class _HangingIdCardState extends State<HangingIdCard>
               transform: Matrix4.identity()
                 ..setEntry(3, 2, 0.0011)
                 ..rotateY(showsFront ? angle : angle + math.pi),
-              child: showsFront
-                  ? IdCardFront(student: widget.student)
-                  : IdCardBack(student: widget.student),
+              child: Stack(
+                children: [
+                  showsFront
+                      ? IdCardFront(student: widget.student)
+                      : IdCardBack(student: widget.student),
+                  Positioned.fill(child: _buildSheen(math.sin(angle).abs())),
+                ],
+              ),
             ),
           ),
           const Lanyard(height: _lanyardHeight),

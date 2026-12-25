@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/student.dart';
 import '../theme/app_theme.dart';
+import '../theme/card_colors.dart';
 import 'id_card_surface.dart';
 import 'student_photo.dart';
 
@@ -12,6 +13,7 @@ class IdCardFront extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = CardColors.of(context);
     return IdCardSurface(
       color: AppColors.paper,
       child: Row(
@@ -46,8 +48,8 @@ class IdCardFront extends StatelessWidget {
                     student.department,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.forest,
+                    style: TextStyle(
+                      color: colors.base,
                       fontSize: 17,
                       height: 1.2,
                       fontWeight: FontWeight.w600,
@@ -81,15 +83,16 @@ class _SideStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = CardColors.of(context);
     return Container(
       width: 46,
-      color: AppColors.forest,
+      color: colors.base,
       padding: const EdgeInsets.symmetric(vertical: 22),
-      child: const Column(
+      child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Icon(Icons.school_rounded, color: AppColors.ochre, size: 24),
-          RotatedBox(
+          Icon(Icons.school_rounded, color: colors.accent, size: 24),
+          const RotatedBox(
             quarterTurns: 3,
             child: Text(
               'TAU Student',
@@ -120,7 +123,7 @@ class _Field extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(color: Color(0xFF6B6650), fontSize: 12),
+          style: const TextStyle(color: AppColors.inkSoft, fontSize: 12),
         ),
         FittedBox(
           fit: BoxFit.scaleDown,

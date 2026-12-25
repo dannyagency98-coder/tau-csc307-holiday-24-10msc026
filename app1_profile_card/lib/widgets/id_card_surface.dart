@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/card_colors.dart';
 
 class IdCardSurface extends StatelessWidget {
   const IdCardSurface({super.key, required this.color, required this.child});
@@ -21,7 +21,7 @@ class IdCardSurface extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x80041A0C),
+            color: Color(0x80000000),
             blurRadius: 40,
             offset: Offset(0, 22),
           ),
@@ -38,7 +38,7 @@ class IdCardSurface extends StatelessWidget {
               height: 13,
               margin: const EdgeInsets.only(top: 15),
               decoration: BoxDecoration(
-                color: AppColors.forestDeep,
+                color: CardColors.of(context).deep,
                 borderRadius: BorderRadius.circular(7),
               ),
             ),

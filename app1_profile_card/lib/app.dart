@@ -16,8 +16,8 @@ class ProfileCardApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: 'Student ID',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
+        theme: AppTheme.light(store.design),
+        darkTheme: AppTheme.dark(store.design),
         themeMode: store.isDarkMode ? ThemeMode.dark : ThemeMode.light,
         home: ProfileScreen(store: store),
       ),

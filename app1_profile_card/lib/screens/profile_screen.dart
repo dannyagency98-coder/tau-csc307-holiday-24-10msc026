@@ -3,11 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/student.dart';
 import '../state/profile_store.dart';
-import '../theme/app_theme.dart';
+import '../theme/card_colors.dart';
 import '../widgets/engraved_pattern.dart';
 import '../widgets/hanging_id_card.dart';
 import '../widgets/profile_details.dart';
 import 'edit_profile_screen.dart';
+import 'share_contact_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, required this.store});
@@ -26,15 +27,27 @@ class ProfileScreen extends StatelessWidget {
     if (student != null) await store.updateStudent(student);
   }
 
+  void _openContactCode(BuildContext context) {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ShareContactScreen(student: store.student),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final stage = _CardStage(
       student: store.student,
       onEdit: () => _openEditor(context),
+      onShare: () => _openContactCode(context),
     );
     final details = ProfileDetails(
       student: store.student,
+      design: store.design,
       isDarkMode: store.isDarkMode,
+      onDesignChanged: store.setDesign,
       onThemeChanged: store.setDarkMode,
     );
 
@@ -44,7 +57,7 @@ class ProfileScreen extends StatelessWidget {
         body: LayoutBuilder(
           builder: (context, constraints) {
             return constraints.maxWidth >= _wideBreakpoint
-                ? _buildWide(stage, details)
+                ? _buildWide(context, stage, details)
                 : _buildNarrow(context, stage, details);
           },
         ),
@@ -54,7 +67,7 @@ class ProfileScreen extends StatelessWidget {
 
   Widget _buildNarrow(BuildContext context, Widget stage, Widget details) {
     return ColoredBox(
-      color: AppColors.forestDeep,
+      color: CardColors.of(context).deep,
       child: SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
         child: Column(
@@ -87,13 +100,13 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildWide(Widget stage, Widget details) {
+  Widget _buildWide(BuildContext context, Widget stage, Widget details) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           child: ColoredBox(
-            color: AppColors.forestDeep,
+            color: CardColors.of(context).deep,
             child: SingleChildScrollView(child: stage),
           ),
         ),
@@ -116,10 +129,15 @@ class ProfileScreen extends StatelessWidget {
 }
 
 class _CardStage extends StatelessWidget {
-  const _CardStage({required this.student, required this.onEdit});
+  const _CardStage({
+    required this.student,
+    required this.onEdit,
+    required this.onShare,
+  });
 
   final Student student;
   final VoidCallback onEdit;
+  final VoidCallback onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -134,12 +152,25 @@ class _CardStage extends StatelessWidget {
             children: [
               HangingIdCard(student: student),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'Tap or drag the card to turn it over',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFFB4CFBD), fontSize: 14),
+                style: TextStyle(
+                  color: CardColors.of(context).soft,
+                  fontSize: 14,
+                ),
               ),
             ],
+          ),
+        ),
+        Positioned(
+          top: topInset + 8,
+          left: 12,
+          child: IconButton(
+            tooltip: 'Show contact QR code',
+            onPressed: onShare,
+            color: Colors.white,
+            icon: const Icon(Icons.qr_code_2_rounded),
           ),
         ),
         Positioned(
