@@ -22,7 +22,7 @@ class PreviousRecordSheet extends StatefulWidget {
 class _PreviousRecordSheetState extends State<PreviousRecordSheet> {
   final _formKey = GlobalKey<FormState>();
   late final _cgpa = TextEditingController(
-    text: widget.record?.cgpa.toString(),
+    text: widget.record?.cgpa.toStringAsFixed(2),
   );
   late final _units = TextEditingController(
     text: widget.record?.units.toString(),

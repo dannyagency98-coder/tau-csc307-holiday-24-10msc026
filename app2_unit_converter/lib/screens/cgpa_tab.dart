@@ -59,6 +59,26 @@ class CgpaTab extends StatelessWidget {
       );
   }
 
+  Future<void> _finishSemester(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final courses = store.courses;
+    final previous = store.previous;
+    await store.finishSemester();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 6),
+          content: const Text('Ready for your next semester'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => store.restore(courses, previous),
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -93,7 +113,12 @@ class CgpaTab extends StatelessWidget {
                 child: _Stat('${GpaCalculator.totalPoints(courses)}', 'Points'),
               ),
               if (store.previous != null)
-                Expanded(child: _Stat(store.gpa.toStringAsFixed(2), 'GPA')),
+                Expanded(
+                  child: _Stat(
+                    courses.isEmpty ? '–' : store.gpa.toStringAsFixed(2),
+                    'GPA',
+                  ),
+                ),
             ],
           ),
         ],
@@ -139,10 +164,23 @@ class CgpaTab extends StatelessWidget {
           subtitle: Text(
             previous == null
                 ? 'Add it to include earlier semesters'
-                : '${previous.cgpa} over ${previous.units} units',
+                : '${previous.cgpa.toStringAsFixed(2)} over ${previous.units} units',
           ),
           trailing: Icon(Icons.chevron_right_rounded, color: scheme.primary),
         ),
+        if (store.courses.isNotEmpty) ...[
+          const Divider(height: 1),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            onTap: () => _finishSemester(context),
+            title: const Text(
+              'Finish semester',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+            subtitle: const Text('Add these courses to your previous CGPA'),
+            trailing: Icon(Icons.done_all_rounded, color: scheme.primary),
+          ),
+        ],
       ],
     );
   }

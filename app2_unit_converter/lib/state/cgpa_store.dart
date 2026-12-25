@@ -73,6 +73,25 @@ class CgpaStore extends ChangeNotifier {
     await _storage.saveRecord(record);
   }
 
+  Future<void> finishSemester() {
+    return restore(
+      const [],
+      AcademicRecord(
+        cgpa: result,
+        units: GpaCalculator.totalUnits(_courses) + (_previous?.units ?? 0),
+      ),
+    );
+  }
+
+  Future<void> restore(List<Course> courses, AcademicRecord? previous) async {
+    _courses
+      ..clear()
+      ..addAll(courses);
+    _previous = previous;
+    await _commit();
+    await _storage.saveRecord(previous);
+  }
+
   Future<void> setTarget(TargetPlan? target) async {
     _target = target;
     notifyListeners();
