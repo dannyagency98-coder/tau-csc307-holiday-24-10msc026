@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/due_date.dart';
+import 'paper_button.dart';
 
 class DueDateButton extends StatelessWidget {
   const DueDateButton({
@@ -20,6 +21,12 @@ class DueDateButton extends StatelessWidget {
     final latest = DateTime(today.year + 5, 12, 31);
     final picked = await showDatePicker(
       context: context,
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      builder: (context, child) => MediaQuery.removeViewInsets(
+        context: context,
+        removeBottom: true,
+        child: child!,
+      ),
       initialDate: current,
       firstDate: current.isBefore(today) ? current : today,
       lastDate: current.isAfter(latest) ? current : latest,
@@ -33,23 +40,10 @@ class DueDateButton extends StatelessWidget {
     return Row(
       children: [
         Flexible(
-          child: TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.ink,
-              backgroundColor: AppColors.ink.withValues(alpha: 0.1),
-              padding: const EdgeInsets.fromLTRB(14, 10, 16, 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              textStyle: const TextStyle(
-                fontFamily: 'Bricolage Grotesque',
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+          child: PaperButton(
+            icon: Icons.event_rounded,
+            label: date == null ? 'Add due date' : formatDueDate(date),
             onPressed: () => _pick(context),
-            icon: const Icon(Icons.event_rounded, size: 20),
-            label: Text(date == null ? 'Add due date' : formatDueDate(date)),
           ),
         ),
         if (date != null)

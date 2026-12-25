@@ -107,6 +107,15 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surface,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Bricolage Grotesque',
+          fontSize: 24,
+          fontWeight: FontWeight.w800,
+          color: scheme.onSurface,
+        ),
+      ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
       ),

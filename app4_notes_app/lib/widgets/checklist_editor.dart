@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/checklist_item.dart';
 import '../theme/app_theme.dart';
+import 'paper_button.dart';
 
 class ChecklistDraft {
   ChecklistDraft({ChecklistItem item = const ChecklistItem(text: '')})
@@ -39,6 +40,16 @@ class ChecklistEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (drafts.isEmpty) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: PaperButton(
+          icon: Icons.checklist_rounded,
+          label: 'Add a checklist',
+          onPressed: onAdd,
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

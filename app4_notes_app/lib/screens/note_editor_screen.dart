@@ -196,6 +196,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             icon: const Icon(Icons.delete_outline_rounded),
           ),
         const SizedBox(width: 8),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(72, 40),
+            backgroundColor: AppColors.ink,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _save,
+          child: const Text('Save'),
+        ),
+        const SizedBox(width: 20),
       ],
     );
   }
@@ -263,7 +273,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               onAdd: _addItem,
               onRemove: _removeItem,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
             DueDateButton(
               dueDate: _dueDate,
               onChanged: (date) => setState(() => _dueDate = date),
@@ -291,24 +301,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Widget _buildToolbar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: ColorPicker(
-              selected: _color,
-              onSelected: (color) => setState(() => _color = color),
-            ),
-          ),
-          const SizedBox(width: 12),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.ink,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: _save,
-            child: const Text('Save note'),
-          ),
-        ],
+      child: ColorPicker(
+        selected: _color,
+        onSelected: (color) => setState(() => _color = color),
       ),
     );
   }
