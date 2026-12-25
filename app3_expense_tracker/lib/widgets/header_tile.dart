@@ -48,7 +48,7 @@ class HeaderTile extends StatelessWidget {
               ),
               Text(
                 detail,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AppColors.rose, fontSize: 14),
               ),

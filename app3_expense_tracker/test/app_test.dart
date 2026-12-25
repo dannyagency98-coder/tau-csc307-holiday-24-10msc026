@@ -153,13 +153,67 @@ void main() {
     expect(find.text('₦20,000 saved'), findsOneWidget);
   });
 
+  testWidgets('keeps kobo when the budget is edited', (tester) async {
+    await startApp(tester);
+    await tapVisible(tester, find.text('Set a budget'));
+    final input = find.byKey(const Key('budget-input'));
+    await tester.enterText(input, '45000.5');
+    await tapVisible(tester, find.text('Save budget'));
+    await tapVisible(tester, find.text('of ₦45,000.50 budget'));
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(of: input, matching: find.byType(EditableText)),
+          )
+          .controller
+          .text,
+      '45000.5',
+    );
+  });
+
+  testWidgets('withdraws every kobo and cancels a goal edit', (tester) async {
+    await startApp(tester);
+    await tapVisible(tester, find.text('Set a goal'));
+    await tester.enterText(find.byKey(const Key('goal-name')), 'Shoes');
+    await tester.enterText(find.byKey(const Key('goal-target')), '10');
+    await tapVisible(tester, find.text('Save goal'));
+    for (final amount in ['0.7', '0.1']) {
+      await tester.enterText(find.byKey(const Key('goal-amount')), amount);
+      await tapVisible(tester, find.text('Add money'));
+    }
+    await tester.enterText(find.byKey(const Key('goal-amount')), '0.8');
+    await tapVisible(tester, find.text('Take money out'));
+    expect(find.text('₦10 to go'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit goal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('₦10 to go'), findsOneWidget);
+  });
+
+  testWidgets('undo updates an open report', (tester) async {
+    await startApp(tester);
+    await addTransaction(tester, 'Bus fare', '800');
+    await tester.ensureVisible(find.text('Bus fare'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Bus fare'), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Monthly report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing recorded this month'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Biggest expense'), findsOneWidget);
+  });
+
   for (final size in const [Size(320, 568), Size(844, 390), Size(1280, 800)]) {
     testWidgets('fits ${size.width}x${size.height} with large text', (
       tester,
     ) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
-      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 

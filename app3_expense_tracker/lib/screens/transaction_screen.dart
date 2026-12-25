@@ -21,10 +21,10 @@ class _TransactionScreenState extends State<TransactionScreen> {
   final _formKey = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.transaction?.title);
   late final _amount = TextEditingController(
-    text: widget.transaction?.amount.toString().replaceFirst(
-      RegExp(r'\.0$'),
-      '',
-    ),
+    text: switch (widget.transaction) {
+      final transaction? => Formatters.input(transaction.amount),
+      null => '',
+    },
   );
   late var _category = widget.transaction?.category ?? TransactionCategory.food;
   late var _date =
@@ -43,12 +43,14 @@ class _TransactionScreenState extends State<TransactionScreen> {
   }
 
   Future<void> _pickDate() async {
+    FocusScope.of(context).unfocus();
     final now = DateTime.now();
+    final earliest = DateTime(now.year - 5);
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
-      firstDate: DateTime(now.year - 5),
-      lastDate: now,
+      firstDate: _date.isBefore(earliest) ? _date : earliest,
+      lastDate: _date.isAfter(now) ? _date : now,
     );
     if (picked == null || !mounted) return;
     setState(() => _date = picked);

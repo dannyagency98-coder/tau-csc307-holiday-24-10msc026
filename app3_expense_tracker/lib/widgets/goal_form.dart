@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/savings_goal.dart';
+import '../utils/formatters.dart';
 import '../utils/validators.dart';
 
 class GoalForm extends StatefulWidget {
@@ -18,7 +19,10 @@ class _GoalFormState extends State<GoalForm> {
   final _formKey = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.goal?.name);
   late final _target = TextEditingController(
-    text: widget.goal?.target.toString().replaceFirst(RegExp(r'\.0$'), ''),
+    text: switch (widget.goal) {
+      final goal? => Formatters.input(goal.target),
+      null => '',
+    },
   );
 
   @override

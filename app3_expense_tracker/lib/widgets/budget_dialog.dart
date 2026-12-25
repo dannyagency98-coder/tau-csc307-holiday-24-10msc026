@@ -1,5 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../utils/formatters.dart';
 import '../utils/validators.dart';
 
 class BudgetDialog extends StatefulWidget {
@@ -16,7 +18,10 @@ class BudgetDialog extends StatefulWidget {
 class _BudgetDialogState extends State<BudgetDialog> {
   final _formKey = GlobalKey<FormState>();
   late final _controller = TextEditingController(
-    text: widget.currentBudget?.toStringAsFixed(0) ?? '',
+    text: switch (widget.currentBudget) {
+      final budget? => Formatters.input(budget),
+      null => '',
+    },
   );
 
   @override
@@ -44,6 +49,7 @@ class _BudgetDialogState extends State<BudgetDialog> {
           validator: Validators.amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           onFieldSubmitted: (_) => _save(),
+          inputFormatters: [LengthLimitingTextInputFormatter(12)],
           decoration: const InputDecoration(
             labelText: 'Amount',
             prefixText: '₦ ',

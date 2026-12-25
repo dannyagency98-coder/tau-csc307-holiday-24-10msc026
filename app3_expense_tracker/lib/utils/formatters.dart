@@ -16,6 +16,10 @@ abstract final class Formatters {
     return '$sign₦${format.format(rounded)}';
   }
 
+  static String input(double amount) {
+    return amount.toString().replaceFirst(RegExp(r'\.0$'), '');
+  }
+
   static String date(DateTime date) => _date.format(date);
 
   static String signedMoney(double amount) {

@@ -59,7 +59,9 @@ class _CategoryTile extends StatelessWidget {
     required this.onTap,
   });
 
-  static const _size = Size(116, 136);
+  static const _width = 116.0;
+  static const _baseHeight = 92.0;
+  static const _textHeight = 44.0;
 
   final TransactionCategory category;
   final double total;
@@ -70,6 +72,7 @@ class _CategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final textScaler = MediaQuery.textScalerOf(context);
 
     return Semantics(
       button: true,
@@ -90,8 +93,9 @@ class _CategoryTile extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: SizedBox.fromSize(
-            size: _size,
+          child: SizedBox(
+            width: _width,
+            height: _baseHeight + textScaler.scale(_textHeight),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(

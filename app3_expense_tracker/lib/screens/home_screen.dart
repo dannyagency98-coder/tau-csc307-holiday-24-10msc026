@@ -29,7 +29,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   var _filter = const TransactionFilter();
 
+  late final AppLifecycleListener _lifecycle;
+
   BudgetStore get _store => widget.store;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   void _setFilter(TransactionFilter filter) => setState(() => _filter = filter);
 

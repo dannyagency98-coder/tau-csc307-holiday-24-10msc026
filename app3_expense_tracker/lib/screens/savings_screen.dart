@@ -39,7 +39,7 @@ class _SavingsScreenState extends State<SavingsScreen> {
   Future<void> _move(SavingsGoal goal, {required bool isDeposit}) async {
     if (!_formKey.currentState!.validate()) return;
     final amount = Validators.parseAmount(_amount.text)!;
-    if (!isDeposit && amount > goal.saved) {
+    if (!isDeposit && amount > Validators.toKobo(goal.saved)) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -53,7 +53,9 @@ class _SavingsScreenState extends State<SavingsScreen> {
     FocusScope.of(context).unfocus();
     _amount.clear();
     final change = isDeposit ? amount : -amount;
-    await _store.setGoal(goal.copyWith(saved: goal.saved + change));
+    await _store.setGoal(
+      goal.copyWith(saved: Validators.toKobo(goal.saved + change)),
+    );
   }
 
   @override
@@ -63,20 +65,26 @@ class _SavingsScreenState extends State<SavingsScreen> {
       builder: (context, _) {
         final goal = _store.goal;
         final showsForm = goal == null || _isEditing;
-        return Scaffold(
-          appBar: _buildAppBar(goal),
-          body: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-                    child: showsForm
-                        ? GoalForm(goal: goal, onSaved: _saveGoal)
-                        : _buildProgress(goal),
+        return PopScope(
+          canPop: !_isEditing,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) setState(() => _isEditing = false);
+          },
+          child: Scaffold(
+            appBar: _buildAppBar(goal),
+            body: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                      child: showsForm
+                          ? GoalForm(goal: goal, onSaved: _saveGoal)
+                          : _buildProgress(goal),
+                    ),
                   ),
                 ),
               ),

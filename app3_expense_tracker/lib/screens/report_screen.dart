@@ -32,6 +32,13 @@ class _ReportScreenState extends State<ReportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.store,
+      builder: (context, _) => _buildReport(),
+    );
+  }
+
+  Widget _buildReport() {
     final report = widget.store.reportFor(_month, now: _today);
     final previous = widget.store.reportFor(
       DateTime(_month.year, _month.month - 1),

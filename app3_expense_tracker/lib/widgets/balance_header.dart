@@ -85,13 +85,15 @@ class BalanceHeader extends StatelessWidget {
   }
 
   Widget _buildTiles() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: _buildBudgetTile()),
-        const SizedBox(width: 12),
-        Expanded(child: _buildGoalTile()),
-      ],
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: _buildBudgetTile()),
+          const SizedBox(width: 12),
+          Expanded(child: _buildGoalTile()),
+        ],
+      ),
     );
   }
 
