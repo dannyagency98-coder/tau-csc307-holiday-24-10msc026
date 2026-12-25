@@ -145,7 +145,7 @@ class _InputPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'From ${unit.name.toLowerCase()}',
+            'From ${unit.name}',
             style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
           ),
           Row(
@@ -160,6 +160,7 @@ class _InputPanel extends StatelessWidget {
                     signed: true,
                   ),
                   inputFormatters: [LengthLimitingTextInputFormatter(15)],
+                  cursorHeight: 36,
                   style: const TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.w700,
@@ -231,7 +232,7 @@ class _ResultPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'To ${unit.name.toLowerCase()}',
+            'To ${unit.name}',
             style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
           ),
           Row(
@@ -303,7 +304,7 @@ class _AllUnitsList extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Flexible(
+                Expanded(
                   child: Text(
                     input == null
                         ? '–'
