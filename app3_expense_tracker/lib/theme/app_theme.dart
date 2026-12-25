@@ -83,6 +83,15 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        extendedTextStyle: const TextStyle(
+          fontFamily: 'Bricolage Grotesque',
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
       ),

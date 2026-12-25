@@ -1,0 +1,112 @@
+import 'package:app3_expense_tracker/app.dart';
+import 'package:app3_expense_tracker/services/budget_storage.dart';
+import 'package:app3_expense_tracker/state/budget_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> startApp(WidgetTester tester) async {
+  SharedPreferences.setMockInitialValues({});
+  final store = BudgetStore(BudgetStorage());
+  await store.load();
+  await tester.pumpWidget(HolidayBudgetApp(store: store));
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> addTransaction(
+  WidgetTester tester,
+  String title,
+  String amount, {
+  bool income = false,
+}) async {
+  await tester.tap(find.byType(FloatingActionButton));
+  await tester.pumpAndSettle();
+  if (income) await tapVisible(tester, find.text('Income').last);
+  await tester.enterText(find.byKey(const Key('amount-input')), amount);
+  await tester.enterText(find.byKey(const Key('title-input')), title);
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  await tapVisible(tester, find.byType(FilledButton));
+}
+
+String balance(WidgetTester tester) {
+  return tester.widget<Text>(find.byKey(const Key('balance'))).data!;
+}
+
+void main() {
+  testWidgets('adds transactions and updates the balance', (tester) async {
+    await startApp(tester);
+    expect(find.text('No transactions yet'), findsOneWidget);
+
+    await addTransaction(tester, 'Pocket money', '20000', income: true);
+    await addTransaction(tester, 'Jollof rice', '2500');
+    expect(balance(tester), '₦17,500');
+  });
+
+  testWidgets('swipes to delete and restores with undo', (tester) async {
+    await startApp(tester);
+    await addTransaction(tester, 'Bus fare', '800');
+
+    await tester.ensureVisible(find.text('Bus fare'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Bus fare'), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Bus fare'), findsNothing);
+    expect(balance(tester), '₦0');
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bus fare'), findsOneWidget);
+    expect(balance(tester), '−₦800');
+  });
+
+  testWidgets('filters by type', (tester) async {
+    await startApp(tester);
+    await addTransaction(tester, 'Pocket money', '20000', income: true);
+    await addTransaction(tester, 'Jollof rice', '2500');
+
+    await tapVisible(tester, find.text('Expense'));
+    expect(find.text('Jollof rice'), findsOneWidget);
+    expect(find.text('Pocket money'), findsNothing);
+  });
+
+  testWidgets('blocks invalid transactions', (tester) async {
+    await startApp(tester);
+    await addTransaction(tester, '', '-20');
+    expect(find.text('Enter a title'), findsOneWidget);
+    expect(find.text('Amount must be more than zero'), findsOneWidget);
+  });
+
+  testWidgets('sets a budget', (tester) async {
+    await startApp(tester);
+    await tester.tap(find.text('Set budget'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('budget-input')), '30000');
+    await tester.tap(find.text('Save budget'));
+    await tester.pumpAndSettle();
+    expect(find.text('₦30,000 left of ₦30,000 budget'), findsOneWidget);
+  });
+
+  for (final size in const [Size(320, 568), Size(844, 390), Size(1280, 800)]) {
+    testWidgets('fits ${size.width}x${size.height} with large text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await startApp(tester);
+      await addTransaction(tester, 'A very long title for a purchase', '99999');
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

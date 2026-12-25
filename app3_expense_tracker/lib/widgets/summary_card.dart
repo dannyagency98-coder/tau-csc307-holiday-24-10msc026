@@ -134,15 +134,14 @@ class _BudgetSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                limit == null ? 'No spending budget yet' : _status(limit),
-                style: const TextStyle(color: Colors.white, fontSize: 15),
-              ),
+            Text(
+              limit == null ? 'No spending budget yet' : _status(limit),
+              style: const TextStyle(color: Colors.white, fontSize: 15),
             ),
-            const SizedBox(width: 8),
             TextButton(
               onPressed: onEdit,
               style: TextButton.styleFrom(

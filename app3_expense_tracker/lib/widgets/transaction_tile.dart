@@ -45,7 +45,6 @@ class TransactionTile extends StatelessWidget {
               ),
               const SizedBox(width: 14),
               Expanded(
-                flex: 3,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -72,8 +71,8 @@ class TransactionTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Flexible(
-                flex: 2,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 130),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
