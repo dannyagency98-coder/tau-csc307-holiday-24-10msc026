@@ -10,6 +10,10 @@ abstract final class UnitConverter {
     return to.fromBase(from.toBase(value));
   }
 
+  static String plain(double value) {
+    return value.toString().replaceFirst(RegExp(r'\.0$'), '');
+  }
+
   static String format(double value) {
     if (value == 0) return '0';
     final magnitude = value.abs();

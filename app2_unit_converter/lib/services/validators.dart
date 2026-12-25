@@ -3,6 +3,8 @@ import 'gpa_calculator.dart';
 
 abstract final class Validators {
   static const maxCourseUnits = 12;
+  static const maxTotalUnits = 400;
+  static const maxMeasurement = 1e15;
 
   static double? parseNumber(String? input) {
     final value = double.tryParse((input ?? '').trim().replaceAll(',', ''));
@@ -17,6 +19,7 @@ abstract final class Validators {
     if (input == null || input.trim().isEmpty) return 'Enter a value';
     final value = parseNumber(input);
     if (value == null) return 'Enter a valid number';
+    if (value.abs() > maxMeasurement) return 'That number is too large';
     if (unit.toBase(value) < category.minimumBase - 1e-9) {
       return category == UnitCategory.temperature
           ? 'That is below absolute zero'
@@ -49,7 +52,7 @@ abstract final class Validators {
     if (input == null || input.trim().isEmpty) return 'Enter total units';
     final units = int.tryParse(input.trim());
     if (units == null) return 'Whole number only';
-    if (units < 1) return 'Must be at least 1';
+    if (units < 1 || units > maxTotalUnits) return 'Use 1 to $maxTotalUnits';
     return null;
   }
 }

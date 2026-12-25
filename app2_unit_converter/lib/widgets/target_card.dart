@@ -76,7 +76,9 @@ class _TargetSummary extends StatelessWidget {
   final TargetPlan plan;
   final double requiredGpa;
 
-  bool get _isReachable => requiredGpa <= GpaCalculator.maxPoint;
+  double get _needed => GpaCalculator.roundUp(requiredGpa);
+
+  bool get _isReachable => _needed <= GpaCalculator.maxPoint;
 
   String get _message {
     final target = plan.cgpa.toStringAsFixed(2);
@@ -84,7 +86,7 @@ class _TargetSummary extends StatelessWidget {
       return 'A $target is out of reach with ${plan.unitsLeft} units left. '
           'Try a lower target or more units.';
     }
-    if (requiredGpa <= 0) return 'You have already secured a $target.';
+    if (_needed == 0) return 'You have already secured a $target.';
     return 'GPA needed over your next ${plan.unitsLeft} units '
         'to finish with $target';
   }
@@ -93,9 +95,9 @@ class _TargetSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        if (_isReachable && requiredGpa > 0) ...[
+        if (_isReachable && _needed > 0) ...[
           Text(
-            GpaCalculator.roundUp(requiredGpa).toStringAsFixed(2),
+            _needed.toStringAsFixed(2),
             key: const Key('required-gpa'),
             textScaler: TextScaler.noScaling,
             style: const TextStyle(

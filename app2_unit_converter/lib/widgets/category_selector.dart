@@ -20,6 +20,9 @@ class CategorySelector extends StatelessWidget {
       child: SegmentedButton<UnitCategory>(
         showSelectedIcon: false,
         style: ButtonStyle(
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 8),
+          ),
           side: const WidgetStatePropertyAll(BorderSide.none),
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
@@ -36,10 +39,9 @@ class CategorySelector extends StatelessWidget {
           for (final category in UnitCategory.values)
             ButtonSegment(
               value: category,
-              label: Text(
-                category.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(category.label, maxLines: 1),
               ),
             ),
         ],

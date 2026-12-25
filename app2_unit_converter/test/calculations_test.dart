@@ -149,4 +149,11 @@ void main() {
       expect(GpaCalculator.roundUp(4.75), 4.75);
     });
   });
+
+  test('rejects numbers that are too large', () {
+    const length = UnitCategory.length;
+    expect(Validators.measurement('1e308', length, length.units[3]), isNotNull);
+    expect(Validators.previousUnits('400'), isNull);
+    expect(Validators.previousUnits('401'), isNotNull);
+  });
 }

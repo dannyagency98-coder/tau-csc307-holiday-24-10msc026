@@ -183,6 +183,33 @@ void main() {
     expect(textOf(tester, 'required-gpa'), '4.75');
   });
 
+  testWidgets('reopens a saved conversion with every decimal', (tester) async {
+    tester.view.physicalSize = const Size(393, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openApp(tester);
+    final input = find.byKey(const Key('converter-input'));
+    await tester.enterText(input, '1.23456');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save conversion'));
+    await tester.enterText(input, '7');
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('1.2346 °C', findRichText: true));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text, '1.23456');
+    expect(find.byTooltip('Remove from saved'), findsOneWidget);
+  });
+
+  testWidgets('a target that needs exactly 5.00 is reachable', (tester) async {
+    await openCgpaTab(tester);
+    await addCourse(tester, 'CSC 307', '3', grade: 'B');
+    await tapVisible(tester, find.text('Set a target CGPA'));
+    await tester.enterText(find.byKey(const Key('target-cgpa')), '4.7');
+    await tester.enterText(find.byKey(const Key('target-units')), '7');
+    await tapVisible(tester, find.text('Set target'));
+    expect(textOf(tester, 'required-gpa'), '5.00');
+  });
+
   for (final size in const [Size(320, 568), Size(844, 390), Size(1280, 800)]) {
     testWidgets('fits ${size.width}x${size.height} with large text', (
       tester,

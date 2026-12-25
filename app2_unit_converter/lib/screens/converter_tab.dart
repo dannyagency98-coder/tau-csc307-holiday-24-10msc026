@@ -72,7 +72,7 @@ class _ConverterTabState extends State<ConverterTab>
   void _setValue(double value) {
     FocusScope.of(context).unfocus();
     setState(() {
-      _controller.text = UnitConverter.format(value).replaceAll(',', '');
+      _controller.text = UnitConverter.plain(value);
     });
   }
 

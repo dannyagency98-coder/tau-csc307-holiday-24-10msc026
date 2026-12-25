@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models/academic_record.dart';
 import '../models/course.dart';
 import '../models/target_plan.dart';
@@ -39,7 +41,7 @@ abstract final class GpaCalculator {
   }
 
   static double roundUp(double value) {
-    return ((value * 100) - 1e-6).ceil() / 100;
+    return math.max(0, ((value * 100) - 1e-6).ceil() / 100);
   }
 
   static String classOfDegree(double value) {
