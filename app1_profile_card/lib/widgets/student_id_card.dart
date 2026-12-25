@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/student.dart';
 import '../theme/app_theme.dart';
 import 'code39_barcode.dart';
+import 'engraved_pattern.dart';
 
 class StudentIdCard extends StatelessWidget {
   const StudentIdCard({super.key, required this.student});
@@ -16,50 +17,66 @@ class StudentIdCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.forest,
         borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x5914532D),
+            blurRadius: 32,
+            spreadRadius: -8,
+            offset: Offset(0, 16),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          const _CardHeader(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Avatar(student: student),
-                const SizedBox(height: 20),
-                Text(
-                  student.fullName,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 32,
-                    height: 1.1,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
+          const Positioned.fill(child: EngravedPattern()),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _CardHeader(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      flex: 3,
-                      child: _CardField(
-                        label: 'Department',
-                        value: student.department,
+                    _Avatar(student: student),
+                    const SizedBox(height: 20),
+                    Text(
+                      student.fullName,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 32,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      flex: 2,
-                      child: _CardField(label: 'Level', value: student.level),
+                    const SizedBox(height: 20),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: _CardField(
+                            label: 'Department',
+                            value: student.department,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          flex: 2,
+                          child: _CardField(
+                            label: 'Level',
+                            value: student.level,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              _MatricStrip(matricNumber: student.matricNumber),
+            ],
           ),
-          _MatricStrip(matricNumber: student.matricNumber),
         ],
       ),
     );
