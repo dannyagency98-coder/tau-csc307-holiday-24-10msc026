@@ -2,14 +2,20 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../state/cgpa_store.dart';
+import '../state/conversion_store.dart';
 import '../theme/app_theme.dart';
 import 'cgpa_tab.dart';
 import 'converter_tab.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.store});
+  const HomeScreen({
+    super.key,
+    required this.cgpaStore,
+    required this.conversionStore,
+  });
 
-  final CgpaStore store;
+  final CgpaStore cgpaStore;
+  final ConversionStore conversionStore;
 
   @override
   Widget build(BuildContext context) {
@@ -42,8 +48,8 @@ class HomeScreen extends StatelessWidget {
         ),
         body: TabBarView(
           children: [
-            const ConverterTab(),
-            CgpaTab(store: store),
+            ConverterTab(store: conversionStore),
+            CgpaTab(store: cgpaStore),
           ],
         ),
       ),

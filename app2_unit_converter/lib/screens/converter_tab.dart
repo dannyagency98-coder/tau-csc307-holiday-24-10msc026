@@ -1,17 +1,22 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/saved_conversion.dart';
 import '../models/unit_category.dart';
 import '../services/unit_converter.dart';
 import '../services/validators.dart';
+import '../state/conversion_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/category_selector.dart';
+import '../widgets/saved_conversions.dart';
 import '../widgets/split_panel.dart';
 import '../widgets/unit_button.dart';
 import '../widgets/value_ruler.dart';
 
 class ConverterTab extends StatefulWidget {
-  const ConverterTab({super.key});
+  const ConverterTab({super.key, required this.store});
+
+  final ConversionStore store;
 
   @override
   State<ConverterTab> createState() => _ConverterTabState();
@@ -71,6 +76,20 @@ class _ConverterTabState extends State<ConverterTab>
     });
   }
 
+  void _openSaved(SavedConversion conversion) {
+    setState(() {
+      _category = conversion.category;
+      _from = conversion.from;
+      _to = conversion.to;
+    });
+    _setValue(conversion.value);
+  }
+
+  void _toggleSaved(SavedConversion conversion) {
+    HapticFeedback.selectionClick();
+    widget.store.toggle(conversion);
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -80,7 +99,10 @@ class _ConverterTabState extends State<ConverterTab>
 
     return SplitPanel(
       hero: _buildSource(value, error),
-      content: _buildResults(value),
+      content: ListenableBuilder(
+        listenable: widget.store,
+        builder: (context, _) => _buildResults(value),
+      ),
     );
   }
 
@@ -146,7 +168,8 @@ class _ConverterTabState extends State<ConverterTab>
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            _buildSaveButton(value),
+            const SizedBox(width: 4),
             IconButton.filled(
               tooltip: 'Swap units',
               onPressed: _swapUnits,
@@ -171,7 +194,35 @@ class _ConverterTabState extends State<ConverterTab>
             onTap: () => _selectTo(unit),
           ),
         ],
+        if (widget.store.saved.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          SavedConversions(
+            conversions: widget.store.saved,
+            onSelected: _openSaved,
+            onRemoved: _toggleSaved,
+          ),
+        ],
       ],
+    );
+  }
+
+  Widget _buildSaveButton(double? value) {
+    final conversion = value == null
+        ? null
+        : SavedConversion(
+            category: _category,
+            from: _from,
+            to: _to,
+            value: value,
+          );
+    final isSaved = conversion != null && widget.store.contains(conversion);
+
+    return IconButton(
+      tooltip: isSaved ? 'Remove from saved' : 'Save conversion',
+      onPressed: conversion == null ? null : () => _toggleSaved(conversion),
+      iconSize: 28,
+      color: Theme.of(context).colorScheme.primary,
+      icon: Icon(isSaved ? Icons.star_rounded : Icons.star_outline_rounded),
     );
   }
 

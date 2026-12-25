@@ -1,6 +1,8 @@
 import 'package:app2_unit_converter/app.dart';
 import 'package:app2_unit_converter/services/cgpa_storage.dart';
+import 'package:app2_unit_converter/services/conversion_storage.dart';
 import 'package:app2_unit_converter/state/cgpa_store.dart';
+import 'package:app2_unit_converter/state/conversion_store.dart';
 import 'package:app2_unit_converter/widgets/value_ruler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,9 +13,16 @@ String textOf(WidgetTester tester, String key) {
 }
 
 Future<void> openApp(WidgetTester tester) async {
-  final store = CgpaStore(CgpaStorage());
-  await store.load();
-  await tester.pumpWidget(StudentToolsApp(key: UniqueKey(), store: store));
+  final cgpaStore = CgpaStore(CgpaStorage());
+  final conversionStore = ConversionStore(ConversionStorage());
+  await Future.wait([cgpaStore.load(), conversionStore.load()]);
+  await tester.pumpWidget(
+    StudentToolsApp(
+      key: UniqueKey(),
+      cgpaStore: cgpaStore,
+      conversionStore: conversionStore,
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -91,6 +100,28 @@ void main() {
     await tester.pump();
     expect(find.text('Length cannot be negative'), findsOneWidget);
     expect(textOf(tester, 'converter-result'), '–');
+  });
+
+  testWidgets('saves a conversion and opens it later', (tester) async {
+    tester.view.physicalSize = const Size(393, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await openApp(tester);
+    await tester.enterText(find.byKey(const Key('converter-input')), '100');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Save conversion'));
+    await tester.pumpAndSettle();
+
+    await openApp(tester);
+    expect(textOf(tester, 'converter-result'), '77');
+    await tester.tap(find.textContaining('100 °C'));
+    await tester.pumpAndSettle();
+    expect(textOf(tester, 'converter-result'), '212');
+
+    await tester.tap(find.byTooltip('Remove saved conversion'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsNothing);
   });
 
   testWidgets('adds, removes and restores courses', (tester) async {
