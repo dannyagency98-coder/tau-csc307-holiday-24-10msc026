@@ -117,7 +117,7 @@ class NoteCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      formatTimestamp(note.updatedAt),
+                      formatShortTimestamp(note.updatedAt),
                       style: const TextStyle(
                         fontSize: 13,
                         color: AppColors.inkSoft,

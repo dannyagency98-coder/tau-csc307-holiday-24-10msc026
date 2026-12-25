@@ -83,6 +83,12 @@ void main() {
     expect(formatDueDate(DateTime(2026, 12, 26), now: now), 'Due tomorrow');
     expect(formatDueDate(DateTime(2027, 1, 6), now: now), 'Due Wed 6 Jan');
     expect(formatDueDate(DateTime(2029, 1, 6), now: now), 'Due Sat 6 Jan 2029');
+
+    String badge(DateTime date, {bool isDone = false}) =>
+        formatDueBadge(date, isDone: isDone, now: now);
+    expect(badge(DateTime(2026, 12, 24)), 'Overdue');
+    expect(badge(DateTime(2026, 12, 24), isDone: true), 'Due 24 Dec');
+    expect(badge(DateTime(2026, 12, 25)), 'Due today');
   });
 
   test('older notes without a colour use the default', () {
@@ -97,7 +103,7 @@ void main() {
     final restarted = NoteStore(NoteStorage());
     await restarted.load();
     expect(titles(restarted.search()), ['Reading list', 'Shopping']);
-    expect(restarted.count(NoteFilter.pinned), 1);
+    expect(restarted.search().first.isPinned, isTrue);
     expect(restarted.count(NoteFilter.done), 1);
   });
 
@@ -136,5 +142,9 @@ void main() {
       formatTimestamp(DateTime(2025, 1, 2, 12), now: now),
       '2 Jan 2025, 12:00 PM',
     );
+    String short(DateTime time) => formatShortTimestamp(time, now: now);
+    expect(short(DateTime(2026, 12, 25, 9, 5)), '9:05 AM');
+    expect(short(DateTime(2026, 12, 24, 21)), 'Yesterday');
+    expect(short(DateTime(2025, 1, 2, 12)), '2 Jan 2025');
   });
 }

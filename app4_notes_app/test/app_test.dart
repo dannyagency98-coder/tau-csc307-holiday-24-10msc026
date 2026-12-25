@@ -29,7 +29,7 @@ Future<void> addNote(WidgetTester tester, String title, String body) async {
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('title-input')), title);
   await tester.enterText(find.byKey(const Key('body-input')), body);
-  await tapVisible(tester, find.text('Save note'));
+  await tapVisible(tester, find.text('Save'));
 }
 
 void main() {
@@ -51,7 +51,7 @@ void main() {
 
     await tapVisible(tester, find.text('Exam plan'));
     await tester.enterText(find.byKey(const Key('title-input')), 'New plan');
-    await tapVisible(tester, find.text('Save note'));
+    await tapVisible(tester, find.text('Save'));
     expect(find.text('New plan'), findsOneWidget);
 
     await tapVisible(tester, find.text('New plan'));
@@ -69,7 +69,7 @@ void main() {
     await addNote(tester, 'Exam plan', 'Revise Flutter');
     await tapVisible(tester, find.text('Exam plan'));
     await tester.tap(find.byTooltip('Mint'));
-    await tapVisible(tester, find.text('Save note'));
+    await tapVisible(tester, find.text('Save'));
 
     final card = tester.widget<NoteCard>(find.byType(NoteCard));
     expect(card.note.color, NoteColor.mint);
@@ -80,7 +80,7 @@ void main() {
     await tester.tap(find.text('New note'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('title-input')), 'Shopping');
-    await tapVisible(tester, find.text('Add item'));
+    await tapVisible(tester, find.text('Add a checklist'));
     await tester.enterText(
       find.descendant(
         of: find.byType(ChecklistEditor),
@@ -88,7 +88,7 @@ void main() {
       ),
       'Rice',
     );
-    await tapVisible(tester, find.text('Save note'));
+    await tapVisible(tester, find.text('Save'));
 
     await tapVisible(tester, find.text('Rice'));
     final card = tester.widget<NoteCard>(find.byType(NoteCard));
@@ -102,14 +102,14 @@ void main() {
     await tapVisible(tester, find.text('Add due date'));
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    await tapVisible(tester, find.text('Save note'));
+    await tapVisible(tester, find.text('Save'));
     expect(find.text('Due today'), findsOneWidget);
     expect(find.text('Due 1'), findsOneWidget);
     expect(find.text('1 of 1 left to do, 1 due now'), findsOneWidget);
 
     await tapVisible(tester, find.text('Exam plan'));
     await tapVisible(tester, find.byTooltip('Remove due date'));
-    await tapVisible(tester, find.text('Save note'));
+    await tapVisible(tester, find.text('Save'));
     expect(find.text('Due today'), findsNothing);
   });
 
@@ -130,7 +130,7 @@ void main() {
     await tapVisible(tester, find.byType(Checkbox));
     await tapVisible(tester, find.byTooltip('Pin'));
     expect(find.text('Done 1'), findsOneWidget);
-    expect(find.text('Pinned 1'), findsOneWidget);
+    expect(find.byTooltip('Unpin'), findsOneWidget);
   });
 
   testWidgets('warns before discarding changes', (tester) async {
@@ -150,11 +150,12 @@ void main() {
 
   testWidgets('shows a new note even when a filter is on', (tester) async {
     await openApp(tester);
+    await addNote(tester, 'Exam plan', '');
     await tapVisible(tester, find.text('Due 0'));
     await tester.enterText(find.byKey(const Key('search-input')), 'exam');
     await addNote(tester, 'Buy bread', '');
     expect(find.text('Buy bread'), findsOneWidget);
-    expect(find.text('All 1'), findsOneWidget);
+    expect(find.text('All 2'), findsOneWidget);
   });
 
   for (final size in const [Size(320, 568), Size(844, 390), Size(1280, 800)]) {

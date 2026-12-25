@@ -1,5 +1,10 @@
 import 'package:intl/intl.dart';
 
+String formatShortTimestamp(DateTime time, {DateTime? now}) {
+  final [day, clock] = formatTimestamp(time, now: now).split(', ');
+  return day == 'Today' ? clock : day;
+}
+
 String formatTimestamp(DateTime time, {DateTime? now}) {
   final current = now ?? DateTime.now();
   final today = DateTime(current.year, current.month, current.day);

@@ -10,6 +10,13 @@ DueStatus dueStatus(DateTime dueDate, {DateTime? now}) {
   return dueDate == today ? DueStatus.today : DueStatus.upcoming;
 }
 
+String formatDueBadge(DateTime dueDate, {required bool isDone, DateTime? now}) {
+  if (isDone) return 'Due ${DateFormat('d MMM').format(dueDate)}';
+  return dueStatus(dueDate, now: now) == DueStatus.overdue
+      ? 'Overdue'
+      : formatDueDate(dueDate, now: now);
+}
+
 String formatDueDate(DateTime dueDate, {DateTime? now}) {
   final current = now ?? DateTime.now();
   if (dueDate == DateTime(current.year, current.month, current.day + 1)) {

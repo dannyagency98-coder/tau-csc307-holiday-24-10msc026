@@ -27,7 +27,7 @@ class DueBadge extends StatelessWidget {
           const SizedBox(width: 5),
           Flexible(
             child: Text(
-              formatDueDate(dueDate),
+              formatDueBadge(dueDate, isDone: isDone),
               style: TextStyle(
                 color: foreground,
                 fontSize: 13,
