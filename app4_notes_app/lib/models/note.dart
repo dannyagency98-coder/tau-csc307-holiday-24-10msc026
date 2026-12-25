@@ -10,6 +10,7 @@ class Note {
     required this.updatedAt,
     this.color = NoteColor.butter,
     this.checklist = const [],
+    this.dueDate,
     this.isPinned = false,
     this.isDone = false,
   });
@@ -19,6 +20,7 @@ class Note {
     required String body,
     NoteColor color = NoteColor.butter,
     List<ChecklistItem> checklist = const [],
+    DateTime? dueDate,
     bool isPinned = false,
   }) {
     final now = DateTime.now();
@@ -30,6 +32,7 @@ class Note {
       updatedAt: now,
       color: color,
       checklist: checklist,
+      dueDate: dueDate,
       isPinned: isPinned,
     );
   }
@@ -45,6 +48,7 @@ class Note {
       checklist: (json['checklist'] as List<dynamic>? ?? [])
           .map((item) => ChecklistItem.fromJson(item as Map<String, dynamic>))
           .toList(),
+      dueDate: DateTime.tryParse(json['dueDate'] as String? ?? ''),
       isPinned: json['isPinned'] as bool? ?? false,
       isDone: json['isDone'] as bool? ?? false,
     );
@@ -57,6 +61,7 @@ class Note {
   final DateTime updatedAt;
   final NoteColor color;
   final List<ChecklistItem> checklist;
+  final DateTime? dueDate;
   final bool isPinned;
   final bool isDone;
 
@@ -66,6 +71,7 @@ class Note {
     DateTime? updatedAt,
     NoteColor? color,
     List<ChecklistItem>? checklist,
+    DateTime? Function()? dueDate,
     bool? isPinned,
     bool? isDone,
   }) {
@@ -77,6 +83,7 @@ class Note {
       updatedAt: updatedAt ?? this.updatedAt,
       color: color ?? this.color,
       checklist: checklist ?? this.checklist,
+      dueDate: dueDate == null ? this.dueDate : dueDate(),
       isPinned: isPinned ?? this.isPinned,
       isDone: isDone ?? this.isDone,
     );
@@ -107,6 +114,7 @@ class Note {
       'updatedAt': updatedAt.toIso8601String(),
       'color': color.name,
       'checklist': checklist.map((item) => item.toJson()).toList(),
+      'dueDate': dueDate?.toIso8601String(),
       'isPinned': isPinned,
       'isDone': isDone,
     };

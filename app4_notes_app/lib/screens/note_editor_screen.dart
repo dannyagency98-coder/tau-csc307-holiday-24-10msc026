@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../utils/timestamp.dart';
 import '../widgets/checklist_editor.dart';
 import '../widgets/color_picker.dart';
+import '../widgets/due_date_button.dart';
 
 class NoteEditorResult {
   const NoteEditorResult.saved(this.note) : isDeleted = false;
@@ -36,6 +37,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ChecklistDraft(item: item),
   ];
   late var _color = widget.note?.color ?? NoteColor.butter;
+  late var _dueDate = widget.note?.dueDate;
   late var _isPinned = widget.note?.isPinned ?? false;
 
   List<ChecklistItem> get _items {
@@ -62,6 +64,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     return _titleController.text != (widget.note?.title ?? '') ||
         _bodyController.text != (widget.note?.body ?? '') ||
         _checklistChanged ||
+        _dueDate != widget.note?.dueDate ||
         _color != (widget.note?.color ?? NoteColor.butter) ||
         _isPinned != (widget.note?.isPinned ?? false);
   }
@@ -99,6 +102,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           body: body,
           color: _color,
           checklist: _items,
+          dueDate: () => _dueDate,
           isPinned: _isPinned,
           updatedAt: DateTime.now(),
         ) ??
@@ -107,6 +111,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           body: body,
           color: _color,
           checklist: _items,
+          dueDate: _dueDate,
           isPinned: _isPinned,
         );
     Navigator.pop(context, NoteEditorResult.saved(note));
@@ -255,6 +260,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               onChanged: () => setState(() {}),
               onAdd: _addItem,
               onRemove: _removeItem,
+            ),
+            const SizedBox(height: 20),
+            DueDateButton(
+              dueDate: _dueDate,
+              onChanged: (date) => setState(() => _dueDate = date),
             ),
           ],
         ),

@@ -4,6 +4,7 @@ import 'package:app4_notes_app/models/note_color.dart';
 import 'package:app4_notes_app/models/note_filter.dart';
 import 'package:app4_notes_app/services/note_storage.dart';
 import 'package:app4_notes_app/state/note_store.dart';
+import 'package:app4_notes_app/utils/due_date.dart';
 import 'package:app4_notes_app/utils/timestamp.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -59,6 +60,28 @@ void main() {
     await reopened.load();
     final saved = reopened.search(query: 'refactor').single;
     expect(saved.checklist.single.isDone, isTrue);
+  });
+
+  test('lists due notes with the earliest first', () async {
+    final today = DateTime(2026, 12, 25);
+    await store.save(reading.copyWith(dueDate: () => DateTime(2027, 1, 6)));
+    await store.save(shopping.copyWith(dueDate: () => today));
+    expect(titles(store.search(filter: NoteFilter.due)), [
+      'Shopping',
+      'Reading list',
+    ]);
+    expect(store.countDueBy(today), 1);
+
+    await store.toggleDone(shopping);
+    expect(store.countDueBy(today), 0);
+  });
+
+  test('describes due dates', () {
+    final now = DateTime(2026, 12, 25, 14);
+    expect(formatDueDate(DateTime(2026, 12, 24), now: now), 'Overdue, 24 Dec');
+    expect(formatDueDate(DateTime(2026, 12, 25), now: now), 'Due today');
+    expect(formatDueDate(DateTime(2026, 12, 26), now: now), 'Due tomorrow');
+    expect(formatDueDate(DateTime(2027, 1, 6), now: now), 'Due Wed 6 Jan');
   });
 
   test('older notes without a colour use the default', () {

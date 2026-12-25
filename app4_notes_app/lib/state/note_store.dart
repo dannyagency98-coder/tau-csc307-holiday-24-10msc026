@@ -18,9 +18,20 @@ class NoteStore extends ChangeNotifier {
   int count(NoteFilter filter) => _notes.where(filter.matches).length;
 
   List<Note> search({String query = '', NoteFilter filter = NoteFilter.all}) {
-    return _notes
+    final results = _notes
         .where((note) => filter.matches(note) && note.contains(query))
         .toList();
+    if (filter == NoteFilter.due) {
+      results.sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
+    }
+    return results;
+  }
+
+  int countDueBy(DateTime day) {
+    return _notes
+        .where(NoteFilter.due.matches)
+        .where((note) => !note.dueDate!.isAfter(day))
+        .length;
   }
 
   Future<void> load() async {

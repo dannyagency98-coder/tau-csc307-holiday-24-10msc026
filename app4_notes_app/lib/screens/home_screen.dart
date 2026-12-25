@@ -5,6 +5,7 @@ import '../models/note.dart';
 import '../models/note_filter.dart';
 import '../state/note_store.dart';
 import '../theme/app_theme.dart';
+import '../utils/due_date.dart';
 import '../widgets/note_card.dart';
 import '../widgets/note_search_field.dart';
 import '../widgets/note_wall.dart';
@@ -135,6 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return PlannerHeader(
       done: _store.count(NoteFilter.done),
       total: _store.count(NoteFilter.all),
+      dueCount: _store.countDueBy(dateOnly(DateTime.now())),
       searchField: NoteSearchField(
         controller: _searchController,
         onChanged: (_) => setState(() {}),
@@ -154,18 +156,22 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 6,
-            runSpacing: 8,
-            children: [
-              for (final filter in NoteFilter.values)
-                ChoiceChip(
-                  showCheckmark: false,
-                  label: Text('${filter.label} ${_store.count(filter)}'),
-                  selected: _filter == filter,
-                  onSelected: (_) => setState(() => _filter = filter),
-                ),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final filter in NoteFilter.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      showCheckmark: false,
+                      label: Text('${filter.label} ${_store.count(filter)}'),
+                      selected: _filter == filter,
+                      onSelected: (_) => setState(() => _filter = filter),
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           if (notes.isEmpty)

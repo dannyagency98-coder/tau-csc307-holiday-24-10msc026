@@ -95,6 +95,24 @@ void main() {
     expect(card.note.checklist.single.isDone, isTrue);
   });
 
+  testWidgets('sets and removes a due date', (tester) async {
+    await openApp(tester);
+    await addNote(tester, 'Exam plan', '');
+    await tapVisible(tester, find.text('Exam plan'));
+    await tapVisible(tester, find.text('Add due date'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Save note'));
+    expect(find.text('Due today'), findsOneWidget);
+    expect(find.text('Due 1'), findsOneWidget);
+    expect(find.text('1 of 1 left to do, 1 due now'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Exam plan'));
+    await tapVisible(tester, find.byTooltip('Remove due date'));
+    await tapVisible(tester, find.text('Save note'));
+    expect(find.text('Due today'), findsNothing);
+  });
+
   testWidgets('searches while typing', (tester) async {
     await openApp(tester);
     await addNote(tester, 'Exam plan', 'Revise Flutter');

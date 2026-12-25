@@ -5,6 +5,7 @@ import '../models/note.dart';
 import '../theme/app_theme.dart';
 import '../utils/timestamp.dart';
 import 'checklist_preview.dart';
+import 'due_badge.dart';
 
 class NoteCard extends StatelessWidget {
   const NoteCard({
@@ -89,6 +90,14 @@ class NoteCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: ChecklistPreview(note: note, onToggle: onToggleItem),
+              ),
+            if (note.dueDate case final dueDate?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: DueBadge(dueDate: dueDate, isDone: note.isDone),
+                ),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),

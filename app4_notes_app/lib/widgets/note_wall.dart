@@ -22,7 +22,12 @@ class NoteWall extends StatelessWidget {
     );
     final listLines =
         math.min(note.checklist.length, ChecklistPreview.maxItems) * 2;
-    return (note.title.length / 13).ceil() + bodyLines + listLines + 4;
+    final dueLines = note.dueDate == null ? 0 : 2;
+    return (note.title.length / 13).ceil() +
+        bodyLines +
+        listLines +
+        dueLines +
+        4;
   }
 
   List<List<Note>> _arrange(int columnCount) {

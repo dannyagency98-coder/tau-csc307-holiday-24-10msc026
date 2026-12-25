@@ -8,17 +8,21 @@ class PlannerHeader extends StatelessWidget {
     super.key,
     required this.done,
     required this.total,
+    required this.dueCount,
     required this.searchField,
   });
 
   final int done;
   final int total;
+  final int dueCount;
   final Widget searchField;
 
   String get _status {
     if (total == 0) return 'A clear page for today';
     final remaining = total - done;
-    return remaining == 0 ? 'All done' : '$remaining of $total left to do';
+    if (remaining == 0) return 'All done';
+    final summary = '$remaining of $total left to do';
+    return dueCount == 0 ? summary : '$summary, $dueCount due now';
   }
 
   @override
