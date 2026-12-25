@@ -29,6 +29,11 @@ class BudgetStore extends ChangeNotifier {
 
   double get balance => totalIncome - totalExpenses;
 
+  double get spentThisMonth {
+    final now = DateTime.now();
+    return reportFor(now, now: now).spent;
+  }
+
   double _total(TransactionType type) {
     return _transactions
         .where((transaction) => transaction.type == type)

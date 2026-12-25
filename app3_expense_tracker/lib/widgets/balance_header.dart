@@ -71,13 +71,12 @@ class BalanceHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
           WeekChart(
             store: store,
             selectedDay: selectedDay,
             onSelected: onDaySelected,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           _buildTiles(),
         ],
       ),
@@ -103,19 +102,20 @@ class BalanceHeader extends StatelessWidget {
       return HeaderTile(
         icon: Icons.speed_rounded,
         title: 'Set a budget',
-        detail: 'Limit your spending',
+        detail: 'For every month',
         progress: null,
         onTap: onEditBudget,
       );
     }
-    final left = limit - store.totalExpenses;
+    final spent = store.spentThisMonth;
+    final left = limit - spent;
     return HeaderTile(
-      icon: Icons.speed_rounded,
+      icon: left >= 0 ? Icons.speed_rounded : Icons.warning_amber_rounded,
       title: left >= 0
           ? '${Formatters.money(left)} left'
           : '${Formatters.money(-left)} over',
-      detail: 'of ${Formatters.money(limit)} budget',
-      progress: store.totalExpenses / limit,
+      detail: '${Formatters.money(limit)} a month',
+      progress: spent / limit,
       onTap: onEditBudget,
     );
   }

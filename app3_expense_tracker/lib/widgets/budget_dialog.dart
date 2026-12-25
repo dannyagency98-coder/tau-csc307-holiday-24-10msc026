@@ -39,7 +39,17 @@ class _BudgetDialogState extends State<BudgetDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       scrollable: true,
-      title: const Text('Spending budget'),
+      title: Row(
+        children: [
+          const Expanded(child: Text('Monthly budget')),
+          if (widget.currentBudget != null)
+            IconButton(
+              tooltip: 'Remove budget',
+              onPressed: () => Navigator.pop(context, BudgetDialog.cleared),
+              icon: const Icon(Icons.delete_outline_rounded),
+            ),
+        ],
+      ),
       content: Form(
         key: _formKey,
         child: TextFormField(
@@ -57,11 +67,6 @@ class _BudgetDialogState extends State<BudgetDialog> {
         ),
       ),
       actions: [
-        if (widget.currentBudget != null)
-          TextButton(
-            onPressed: () => Navigator.pop(context, BudgetDialog.cleared),
-            child: const Text('Remove'),
-          ),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
