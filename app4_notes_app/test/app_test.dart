@@ -1,6 +1,8 @@
 import 'package:app4_notes_app/app.dart';
+import 'package:app4_notes_app/models/note_color.dart';
 import 'package:app4_notes_app/services/note_storage.dart';
 import 'package:app4_notes_app/state/note_store.dart';
+import 'package:app4_notes_app/widgets/note_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,7 +24,7 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 }
 
 Future<void> addNote(WidgetTester tester, String title, String body) async {
-  await tester.tap(find.byType(FloatingActionButton));
+  await tester.tap(find.text('New note'));
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('title-input')), title);
   await tester.enterText(find.byKey(const Key('body-input')), body);
@@ -46,14 +48,12 @@ void main() {
     await openApp(tester);
     await addNote(tester, 'Exam plan', 'Revise Flutter');
 
-    await tester.tap(find.text('Exam plan'));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Exam plan'));
     await tester.enterText(find.byKey(const Key('title-input')), 'New plan');
     await tapVisible(tester, find.text('Save note'));
     expect(find.text('New plan'), findsOneWidget);
 
-    await tester.tap(find.text('New plan'));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('New plan'));
     await tester.tap(find.byTooltip('Delete note'));
     await tester.pumpAndSettle();
     expect(find.text('New plan'), findsNothing);
@@ -61,6 +61,17 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(find.text('New plan'), findsOneWidget);
+  });
+
+  testWidgets('changes the colour of a note', (tester) async {
+    await openApp(tester);
+    await addNote(tester, 'Exam plan', 'Revise Flutter');
+    await tapVisible(tester, find.text('Exam plan'));
+    await tester.tap(find.byTooltip('Mint'));
+    await tapVisible(tester, find.text('Save note'));
+
+    final card = tester.widget<NoteCard>(find.byType(NoteCard));
+    expect(card.note.color, NoteColor.mint);
   });
 
   testWidgets('searches while typing', (tester) async {
@@ -77,16 +88,15 @@ void main() {
   testWidgets('marks notes as done and pinned', (tester) async {
     await openApp(tester);
     await addNote(tester, 'Exam plan', '');
-    await tester.tap(find.byType(Checkbox));
-    await tester.tap(find.byTooltip('Pin'));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byType(Checkbox));
+    await tapVisible(tester, find.byTooltip('Pin'));
     expect(find.text('Done 1'), findsOneWidget);
     expect(find.text('Pinned 1'), findsOneWidget);
   });
 
   testWidgets('warns before discarding changes', (tester) async {
     await openApp(tester);
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.text('New note'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('title-input')), 'Draft');
     await tester.pump();

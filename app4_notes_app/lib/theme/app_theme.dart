@@ -1,5 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+abstract final class AppColors {
+  static const marigold = Color(0xFFF2B53A);
+  static const marigoldDeep = Color(0xFFD99A1C);
+  static const ink = Color(0xFF2A1C08);
+  static const inkSoft = Color(0xFF5E4720);
+}
+
 abstract final class AppTheme {
   static ThemeData get light => _build(
     ColorScheme.fromSeed(seedColor: const Color(0xFF8A4B08)).copyWith(
@@ -81,15 +88,6 @@ abstract final class AppTheme {
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
-        ),
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
-        extendedTextStyle: const TextStyle(
-          fontFamily: 'Bricolage Grotesque',
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
         ),
       ),
       chipTheme: ChipThemeData(
