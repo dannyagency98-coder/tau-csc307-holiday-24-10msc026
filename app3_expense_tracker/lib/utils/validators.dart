@@ -13,6 +13,10 @@ abstract final class Validators {
     return input == null || input.trim().isEmpty ? 'Enter a title' : null;
   }
 
+  static String? person(String? input) {
+    return input == null || input.trim().isEmpty ? 'Enter a name' : null;
+  }
+
   static String? amount(String? input) {
     if (input == null || input.trim().isEmpty) return 'Enter an amount';
     final value = parseAmount(input);

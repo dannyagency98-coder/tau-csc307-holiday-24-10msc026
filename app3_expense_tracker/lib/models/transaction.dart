@@ -1,3 +1,5 @@
+import 'account.dart';
+
 enum TransactionType {
   expense('Expense'),
   income('Income');
@@ -35,6 +37,7 @@ class Transaction {
     required this.amount,
     required this.category,
     required this.date,
+    this.account = Account.bank,
   });
 
   factory Transaction.fromJson(Map<String, dynamic> json) {
@@ -44,6 +47,7 @@ class Transaction {
       amount: (json['amount'] as num).toDouble(),
       category: TransactionCategory.values.byName(json['category'] as String),
       date: DateTime.parse(json['date'] as String),
+      account: Account.fromName(json['account'] as String?),
     );
   }
 
@@ -52,6 +56,7 @@ class Transaction {
   final double amount;
   final TransactionCategory category;
   final DateTime date;
+  final Account account;
 
   TransactionType get type => category.type;
 
@@ -66,6 +71,7 @@ class Transaction {
       'amount': amount,
       'category': category.name,
       'date': date.toIso8601String(),
+      'account': account.name,
     };
   }
 }

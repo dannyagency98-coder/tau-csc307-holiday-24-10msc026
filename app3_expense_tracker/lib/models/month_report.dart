@@ -25,6 +25,12 @@ class MonthReport {
 
   double get spent => _expenses.fold(0, (sum, item) => sum + item.amount);
 
+  double spentOn(TransactionCategory category) {
+    return _expenses
+        .where((item) => item.category == category)
+        .fold(0, (sum, item) => sum + item.amount);
+  }
+
   double get earned {
     return _transactions
         .where((item) => item.isIncome)

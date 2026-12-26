@@ -8,6 +8,7 @@ abstract final class Formatters {
   static final _weekday = DateFormat('E');
   static final _month = DateFormat('MMMM yyyy');
   static final _monthName = DateFormat('MMMM');
+  static final _shortMonth = DateFormat('MMM');
 
   static String money(double amount) {
     final rounded = (amount.abs() * 100).round() / 100;
@@ -31,6 +32,8 @@ abstract final class Formatters {
   static String month(DateTime date) => _month.format(date);
 
   static String monthName(DateTime date) => _monthName.format(date);
+
+  static String shortMonth(DateTime date) => _shortMonth.format(date);
 
   static String day(DateTime date, {DateTime? now}) {
     final current = now ?? DateTime.now();
