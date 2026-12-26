@@ -3,19 +3,32 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/student.dart';
 import '../state/profile_store.dart';
+import '../state/school_store.dart';
 import '../theme/card_colors.dart';
 import '../widgets/engraved_pattern.dart';
 import '../widgets/hanging_id_card.dart';
 import '../widgets/profile_details.dart';
+import '../widgets/status_bar_cover.dart';
 import 'edit_profile_screen.dart';
+import 'settings_screen.dart';
+import 'share_card_screen.dart';
 import 'share_contact_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.store});
+  const ProfileScreen({
+    super.key,
+    required this.store,
+    required this.school,
+    required this.onOpenTimetable,
+    required this.onOpenDeadlines,
+  });
 
-  static const _wideBreakpoint = 760.0;
+  static const _wideBreakpoint = 680.0;
 
   final ProfileStore store;
+  final SchoolStore school;
+  final VoidCallback onOpenTimetable;
+  final VoidCallback onOpenDeadlines;
 
   Future<void> _openEditor(BuildContext context) async {
     final student = await Navigator.push<Student>(
@@ -27,13 +40,8 @@ class ProfileScreen extends StatelessWidget {
     if (student != null) await store.updateStudent(student);
   }
 
-  void _openContactCode(BuildContext context) {
-    Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ShareContactScreen(student: store.student),
-      ),
-    );
+  void _open(BuildContext context, Widget screen) {
+    Navigator.push<void>(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   @override
@@ -41,14 +49,21 @@ class ProfileScreen extends StatelessWidget {
     final stage = _CardStage(
       student: store.student,
       onEdit: () => _openEditor(context),
-      onShare: () => _openContactCode(context),
+      isDarkMode: store.isDarkMode,
+      onThemeChanged: store.setDarkMode,
+      onOpenSettings: () =>
+          _open(context, SettingsScreen(store: store, school: school)),
     );
     final details = ProfileDetails(
       student: store.student,
-      design: store.design,
-      isDarkMode: store.isDarkMode,
-      onDesignChanged: store.setDesign,
-      onThemeChanged: store.setDarkMode,
+      school: school,
+      onEdit: () => _openEditor(context),
+      onOpenTimetable: onOpenTimetable,
+      onOpenDeadlines: onOpenDeadlines,
+      onShareCard: () =>
+          _open(context, ShareCardScreen(student: store.student)),
+      onShareContact: () =>
+          _open(context, ShareContactScreen(student: store.student)),
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -66,10 +81,11 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildNarrow(BuildContext context, Widget stage, Widget details) {
+    final deep = CardColors.of(context).deep;
     return ColoredBox(
-      color: CardColors.of(context).deep,
-      child: SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
+      color: deep,
+      child: StatusBarCover(
+        color: deep,
         child: Column(
           children: [
             stage,
@@ -131,13 +147,17 @@ class ProfileScreen extends StatelessWidget {
 class _CardStage extends StatelessWidget {
   const _CardStage({
     required this.student,
+    required this.isDarkMode,
+    required this.onThemeChanged,
     required this.onEdit,
-    required this.onShare,
+    required this.onOpenSettings,
   });
 
   final Student student;
+  final bool isDarkMode;
+  final ValueChanged<bool> onThemeChanged;
   final VoidCallback onEdit;
-  final VoidCallback onShare;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -167,20 +187,34 @@ class _CardStage extends StatelessWidget {
           top: topInset + 8,
           left: 12,
           child: IconButton(
-            tooltip: 'Show contact QR code',
-            onPressed: onShare,
+            tooltip: 'Settings',
+            onPressed: onOpenSettings,
             color: Colors.white,
-            icon: const Icon(Icons.qr_code_2_rounded),
+            icon: const Icon(Icons.settings_rounded),
           ),
         ),
         Positioned(
           top: topInset + 8,
           right: 12,
-          child: IconButton(
-            tooltip: 'Edit profile',
-            onPressed: onEdit,
-            color: Colors.white,
-            icon: const Icon(Icons.edit_rounded),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: isDarkMode ? 'Use light mode' : 'Use dark mode',
+                onPressed: () => onThemeChanged(!isDarkMode),
+                color: Colors.white,
+                icon: Icon(
+                  isDarkMode
+                      ? Icons.light_mode_rounded
+                      : Icons.dark_mode_rounded,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Edit profile',
+                onPressed: onEdit,
+                color: Colors.white,
+                icon: const Icon(Icons.edit_rounded),
+              ),
+            ],
           ),
         ),
       ],

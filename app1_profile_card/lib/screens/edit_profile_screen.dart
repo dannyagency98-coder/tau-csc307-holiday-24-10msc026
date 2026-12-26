@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/student.dart';
 import '../utils/validators.dart';
+import '../widgets/blood_group_picker.dart';
 import '../widgets/student_photo.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -27,6 +28,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final _email = TextEditingController(text: widget.student.email);
   late final _phone = TextEditingController(text: widget.student.phone);
   late final _github = TextEditingController(text: widget.student.github);
+  late final _emergencyName = TextEditingController(
+    text: widget.student.emergencyName,
+  );
+  late final _emergencyPhone = TextEditingController(
+    text: widget.student.emergencyPhone,
+  );
+  late var _bloodGroup = widget.student.bloodGroup;
   late Uint8List? _photo = widget.student.photo;
 
   bool get _hasChanges {
@@ -39,7 +47,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _bio.text != student.bio ||
         _email.text != student.email ||
         _phone.text != student.phone ||
-        _github.text != student.github;
+        _github.text != student.github ||
+        _emergencyName.text != student.emergencyName ||
+        _emergencyPhone.text != student.emergencyPhone ||
+        _bloodGroup != student.bloodGroup;
   }
 
   @override
@@ -53,6 +64,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _email,
       _phone,
       _github,
+      _emergencyName,
+      _emergencyPhone,
     ]) {
       controller.dispose();
     }
@@ -115,6 +128,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         phone: _phone.text.trim(),
         github: Validators.githubName(_github.text),
         photo: _photo,
+        emergencyName: _emergencyName.text.trim(),
+        emergencyPhone: _emergencyPhone.text.trim(),
+        bloodGroup: _bloodGroup,
       ),
     );
   }
@@ -152,6 +168,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     children: [
                       _buildPhotoRow(),
                       const SizedBox(height: 28),
+                      const _FormHeading('On your card'),
                       _ProfileField('Full name', _name, maxLength: 50),
                       _ProfileField(
                         'Matric number',
@@ -161,6 +178,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       _ProfileField('Department', _department),
                       _ProfileField('Level', _level, maxLength: 20),
+                      const _FormHeading('About and contact'),
                       _ProfileField('Bio', _bio, maxLines: 4, maxLength: 300),
                       _ProfileField(
                         'Email',
@@ -178,6 +196,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         'GitHub',
                         _github,
                         validator: Validators.github,
+                      ),
+                      const _FormHeading('Emergency (optional)'),
+                      _ProfileField(
+                        'Person to call',
+                        _emergencyName,
+                        maxLength: 30,
+                        validator: Validators.optional,
+                      ),
+                      _ProfileField(
+                        'Their phone',
+                        _emergencyPhone,
+                        validator: Validators.optionalPhone,
+                        keyboardType: TextInputType.phone,
+                      ),
+                      BloodGroupPicker(
+                        selected: _bloodGroup,
+                        onSelected: (group) {
+                          setState(() => _bloodGroup = group);
+                        },
                       ),
                     ],
                   ),
@@ -216,6 +253,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _FormHeading extends StatelessWidget {
+  const _FormHeading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 14),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+      ),
     );
   }
 }

@@ -8,9 +8,8 @@ abstract final class ContactLauncher {
     return Uri(scheme: 'mailto', path: student.email);
   }
 
-  static Uri phone(Student student) {
-    final number = student.phone.replaceAll(RegExp('[^0-9+]'), '');
-    return Uri(scheme: 'tel', path: number);
+  static Uri phone(String number) {
+    return Uri(scheme: 'tel', path: number.replaceAll(RegExp('[^0-9+]'), ''));
   }
 
   static Uri github(Student student) {
