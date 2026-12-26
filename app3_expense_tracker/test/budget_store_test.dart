@@ -1,12 +1,16 @@
+import 'package:app3_expense_tracker/models/account.dart';
 import 'package:app3_expense_tracker/models/ledger_entry.dart';
 import 'package:app3_expense_tracker/models/savings_goal.dart';
+import 'package:app3_expense_tracker/models/repeating_transaction.dart';
 import 'package:app3_expense_tracker/models/transaction.dart';
 import 'package:app3_expense_tracker/models/transaction_filter.dart';
+import 'package:app3_expense_tracker/models/transfer.dart';
 import 'package:app3_expense_tracker/services/budget_storage.dart';
 import 'package:app3_expense_tracker/state/budget_store.dart';
 import 'package:app3_expense_tracker/utils/formatters.dart';
 import 'package:app3_expense_tracker/utils/validators.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show DateUtils;
 import 'package:shared_preferences/shared_preferences.dart';
 
 Transaction transaction(
@@ -121,6 +125,138 @@ void main() {
       ['ride', 'gift'],
     );
     expect(restarted.budget, 20000);
+  });
+
+  test('adds repeating transactions once when they are due', () async {
+    final fresh = BudgetStore(BudgetStorage());
+    final today = DateUtils.dateOnly(DateTime.now());
+    final first = Transaction(
+      id: 'plan',
+      title: 'Data plan',
+      amount: 5000,
+      category: TransactionCategory.data,
+      date: today,
+    );
+    await fresh.save(first);
+    await fresh.repeat(first, RepeatInterval.weekly);
+    int count() => fresh
+        .filtered(const TransactionFilter(category: TransactionCategory.data))
+        .length;
+    expect(count(), 1);
+
+    final later = DateTime(today.year, today.month, today.day + 15);
+    await fresh.addDueTransactions(later);
+    await fresh.addDueTransactions(later);
+    expect(count(), 3);
+    expect(
+      fresh.repeating.single.nextDate,
+      DateTime(today.year, today.month, today.day + 21),
+    );
+  });
+
+  test('monthly repeats stay inside short months', () {
+    RepeatingTransaction repeating(int timesAdded) => RepeatingTransaction(
+      id: '1',
+      title: 'Rent',
+      amount: 1,
+      category: TransactionCategory.otherExpense,
+      interval: RepeatInterval.monthly,
+      start: DateTime(2027, 1, 31),
+      timesAdded: timesAdded,
+    );
+    expect(repeating(1).nextDate, DateTime(2027, 2, 28));
+    expect(repeating(2).nextDate, DateTime(2027, 3, 31));
+    expect(repeating(12).nextDate, DateTime(2028, 1, 31));
+  });
+
+  test('keeps limits and repeats after a restart', () async {
+    await store.setLimit(TransactionCategory.food, 8000);
+    await store.repeat(
+      Transaction(
+        id: 'later',
+        title: 'Allowance',
+        amount: 100,
+        category: TransactionCategory.allowance,
+        date: DateUtils.dateOnly(DateTime.now()),
+      ),
+      RepeatInterval.monthly,
+    );
+    final reopened = BudgetStore(BudgetStorage());
+    await reopened.load();
+    expect(reopened.limitFor(TransactionCategory.food), 8000);
+    expect(reopened.repeating.single.title, 'Allowance');
+  });
+
+  test('keeps account balances after a restart', () async {
+    await store.saveTransfer(
+      Transfer(
+        id: '1',
+        from: Account.bank,
+        to: Account.mobile,
+        amount: 5000,
+        date: DateTime(2026, 12, 24),
+      ),
+    );
+    final restarted = BudgetStore(BudgetStorage());
+    await restarted.load();
+    expect(restarted.balanceOf(Account.bank), 40299.5);
+    expect(restarted.balanceOf(Account.mobile), 5000);
+    expect(restarted.balanceOf(Account.cash), 0);
+    expect(restarted.balance, 45299.5);
+  });
+
+  test('puts older transactions without an account in the bank', () {
+    final json = food.toJson()..remove('account');
+    expect(Transaction.fromJson(json).account, Account.bank);
+  });
+
+  test('keeps the account when a transaction repeats', () {
+    final cash = Transaction(
+      id: 'fare',
+      title: 'Fare',
+      amount: 500,
+      category: TransactionCategory.transport,
+      date: DateTime(2026, 12, 20),
+      account: Account.cash,
+    );
+    final repeating = RepeatingTransaction.fromJson(
+      RepeatingTransaction.startingWith(cash, RepeatInterval.weekly).toJson(),
+    );
+    expect(repeating.advanced().nextTransaction.account, Account.cash);
+  });
+
+  test('works out how much can be spent each day', () async {
+    final now = DateTime(2026, 12, 27);
+    expect(store.dailyAllowance(now: now), isNull);
+    await store.setBudget(9700.5);
+    expect(store.dailyAllowance(now: now), 1000);
+    expect(store.dailyAllowance(now: DateTime(2026, 12, 31)), 5000);
+    await store.setBudget(100);
+    expect(store.dailyAllowance(now: now), 0);
+  });
+
+  test('suggests the most used transactions first', () async {
+    await store.save(
+      Transaction(
+        id: 'again',
+        title: 'RIDE',
+        amount: 900,
+        category: TransactionCategory.transport,
+        date: DateTime(2026, 12, 23),
+      ),
+    );
+    final titles = store.suggestions().map((item) => item.title);
+    expect(titles, ['RIDE', 'food', 'gift']);
+    expect(store.suggestions(limit: 1).single.amount, 900);
+  });
+
+  test('reports the last six months in order', () {
+    final months = store
+        .recentReports(now: DateTime(2027, 2, 10))
+        .map((report) => report.month);
+    expect(months.first, DateTime(2026, 9));
+    expect(months.last, DateTime(2027, 2));
+    expect(months, hasLength(6));
   });
 
   test('formats money', () {
