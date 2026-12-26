@@ -1,5 +1,8 @@
+import '../utils/note_format.dart';
 import 'checklist_item.dart';
 import 'note_color.dart';
+import 'note_label.dart';
+import 'note_repeat.dart';
 
 class Note {
   const Note({
@@ -11,8 +14,11 @@ class Note {
     this.color = NoteColor.butter,
     this.checklist = const [],
     this.dueDate,
+    this.label,
     this.isPinned = false,
     this.isDone = false,
+    this.isArchived = false,
+    this.repeat,
   });
 
   factory Note.create({
@@ -21,7 +27,9 @@ class Note {
     NoteColor color = NoteColor.butter,
     List<ChecklistItem> checklist = const [],
     DateTime? dueDate,
+    NoteLabel? label,
     bool isPinned = false,
+    NoteRepeat? repeat,
   }) {
     final now = DateTime.now();
     return Note(
@@ -33,7 +41,9 @@ class Note {
       color: color,
       checklist: checklist,
       dueDate: dueDate,
+      label: label,
       isPinned: isPinned,
+      repeat: repeat,
     );
   }
 
@@ -49,8 +59,11 @@ class Note {
           .map((item) => ChecklistItem.fromJson(item as Map<String, dynamic>))
           .toList(),
       dueDate: DateTime.tryParse(json['dueDate'] as String? ?? ''),
+      label: NoteLabel.fromName(json['label'] as String?),
       isPinned: json['isPinned'] as bool? ?? false,
       isDone: json['isDone'] as bool? ?? false,
+      isArchived: json['isArchived'] as bool? ?? false,
+      repeat: NoteRepeat.fromName(json['repeat'] as String?),
     );
   }
 
@@ -62,8 +75,11 @@ class Note {
   final NoteColor color;
   final List<ChecklistItem> checklist;
   final DateTime? dueDate;
+  final NoteLabel? label;
   final bool isPinned;
   final bool isDone;
+  final bool isArchived;
+  final NoteRepeat? repeat;
 
   Note copyWith({
     String? title,
@@ -72,8 +88,11 @@ class Note {
     NoteColor? color,
     List<ChecklistItem>? checklist,
     DateTime? Function()? dueDate,
+    NoteLabel? Function()? label,
     bool? isPinned,
     bool? isDone,
+    bool? isArchived,
+    NoteRepeat? Function()? repeat,
   }) {
     return Note(
       id: id,
@@ -84,16 +103,28 @@ class Note {
       color: color ?? this.color,
       checklist: checklist ?? this.checklist,
       dueDate: dueDate == null ? this.dueDate : dueDate(),
+      label: label == null ? this.label : label(),
       isPinned: isPinned ?? this.isPinned,
       isDone: isDone ?? this.isDone,
+      isArchived: isArchived ?? this.isArchived,
+      repeat: repeat == null ? this.repeat : repeat(),
     );
   }
 
   bool contains(String query) {
     final term = query.trim().toLowerCase();
     return title.toLowerCase().contains(term) ||
-        body.toLowerCase().contains(term) ||
+        NoteFormat.plain(body).toLowerCase().contains(term) ||
         checklist.any((item) => item.text.toLowerCase().contains(term));
+  }
+
+  Note? nextRepeat({required DateTime today}) {
+    final (due, interval) = (dueDate, repeat);
+    if (isDone || due == null || interval == null) return null;
+    return copyWith(
+      dueDate: () => interval.nextAfter(due, today: today),
+      checklist: [for (final item in checklist) item.copyWith(isDone: false)],
+    );
   }
 
   Note withItemToggled(int index) {
@@ -115,8 +146,11 @@ class Note {
       'color': color.name,
       'checklist': checklist.map((item) => item.toJson()).toList(),
       'dueDate': dueDate?.toIso8601String(),
+      'label': label?.name,
       'isPinned': isPinned,
       'isDone': isDone,
+      'isArchived': isArchived,
+      'repeat': repeat?.name,
     };
   }
 }
