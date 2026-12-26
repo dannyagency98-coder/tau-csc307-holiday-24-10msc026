@@ -112,6 +112,31 @@ void main() {
       expect(Validators.measurement('-274', category, celsius), isNotNull);
     });
 
+    test('checks scores and turns them into grades', () {
+      expect(Validators.score(''), isNull);
+      expect(Validators.score('70'), isNull);
+      for (final bad in ['-1', '101', '55.5', 'abc']) {
+        expect(Validators.score(bad), isNotNull);
+      }
+      for (final (score, grade) in [
+        (100, Grade.a),
+        (70, Grade.a),
+        (69, Grade.b),
+        (60, Grade.b),
+        (59, Grade.c),
+        (50, Grade.c),
+        (49, Grade.d),
+        (45, Grade.d),
+        (44, Grade.e),
+        (40, Grade.e),
+        (39, Grade.f),
+        (0, Grade.f),
+        (-5, Grade.f),
+      ]) {
+        expect(Grade.fromScore(score), grade, reason: '$score');
+      }
+    });
+
     test('rejects bad course units', () {
       for (final input in ['', '-3', '0', '2.5', 'three', '99']) {
         expect(Validators.courseUnits(input), isNotNull, reason: input);
