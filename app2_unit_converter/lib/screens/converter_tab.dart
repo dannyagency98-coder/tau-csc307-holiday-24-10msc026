@@ -6,6 +6,7 @@ import '../models/unit_category.dart';
 import '../services/unit_converter.dart';
 import '../services/validators.dart';
 import '../state/conversion_store.dart';
+import '../state/settings_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/category_selector.dart';
 import '../widgets/saved_conversions.dart';
@@ -14,9 +15,10 @@ import '../widgets/unit_button.dart';
 import '../widgets/value_ruler.dart';
 
 class ConverterTab extends StatefulWidget {
-  const ConverterTab({super.key, required this.store});
+  const ConverterTab({super.key, required this.store, required this.settings});
 
   final ConversionStore store;
+  final SettingsStore settings;
 
   @override
   State<ConverterTab> createState() => _ConverterTabState();
@@ -39,6 +41,7 @@ class _ConverterTabState extends State<ConverterTab>
   }
 
   void _selectCategory(UnitCategory category) {
+    FocusScope.of(context).unfocus();
     setState(() {
       _category = category;
       _from = category.units[0];
@@ -47,6 +50,7 @@ class _ConverterTabState extends State<ConverterTab>
   }
 
   void _selectFrom(MeasurementUnit unit) {
+    FocusScope.of(context).unfocus();
     setState(() {
       if (unit == _to) _to = _from;
       _from = unit;
@@ -54,6 +58,7 @@ class _ConverterTabState extends State<ConverterTab>
   }
 
   void _selectTo(MeasurementUnit unit) {
+    FocusScope.of(context).unfocus();
     setState(() {
       if (unit == _from) _from = _to;
       _to = unit;
@@ -61,6 +66,7 @@ class _ConverterTabState extends State<ConverterTab>
   }
 
   void _swapUnits() {
+    FocusScope.of(context).unfocus();
     HapticFeedback.selectionClick();
     setState(() {
       final previousFrom = _from;
@@ -117,7 +123,7 @@ class _ConverterTabState extends State<ConverterTab>
     return SplitPanel(
       hero: _buildSource(value, error),
       content: ListenableBuilder(
-        listenable: widget.store,
+        listenable: Listenable.merge([widget.store, widget.settings]),
         builder: (context, _) => _buildResults(value),
       ),
     );
@@ -127,16 +133,13 @@ class _ConverterTabState extends State<ConverterTab>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const SizedBox(height: 20),
+        CategorySelector(selected: _category, onSelected: _selectCategory),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CategorySelector(
-                selected: _category,
-                onSelected: _selectCategory,
-              ),
-              const SizedBox(height: 28),
               UnitButton(
                 units: _category.units,
                 selected: _from,
@@ -202,19 +205,31 @@ class _ConverterTabState extends State<ConverterTab>
           symbol: _to.symbol,
           color: scheme.primary,
         ),
+        Text(
+          UnitConverter.formula(_from, _to, decimals: widget.settings.decimals),
+          key: const Key('converter-formula'),
+          style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant),
+        ),
         const SizedBox(height: 16),
-        for (final unit in others) ...[
-          const Divider(height: 1),
-          _OtherUnitRow(
-            unit: unit,
-            value: _convert(value, unit),
-            onTap: () => _selectTo(unit),
+        Card(
+          child: Column(
+            children: [
+              for (final (index, unit) in others.indexed) ...[
+                if (index > 0) const Divider(height: 1),
+                _OtherUnitRow(
+                  unit: unit,
+                  value: _convert(value, unit),
+                  onTap: () => _selectTo(unit),
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
         if (widget.store.saved.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
           SavedConversions(
             conversions: widget.store.saved,
+            decimals: widget.settings.decimals,
             onSelected: _openSaved,
             onRemoved: _removeSaved,
           ),
@@ -246,7 +261,10 @@ class _ConverterTabState extends State<ConverterTab>
   String _convert(double? value, MeasurementUnit unit) {
     return value == null
         ? '–'
-        : UnitConverter.format(UnitConverter.convert(value, _from, unit));
+        : UnitConverter.format(
+            UnitConverter.convert(value, _from, unit),
+            decimals: widget.settings.decimals,
+          );
   }
 }
 
@@ -391,7 +409,7 @@ class _OtherUnitRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             Expanded(

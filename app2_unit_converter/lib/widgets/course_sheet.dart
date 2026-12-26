@@ -21,13 +21,29 @@ class _CourseSheetState extends State<CourseSheet> {
   late final _units = TextEditingController(
     text: widget.course?.units.toString(),
   );
+  late final _score = TextEditingController(
+    text: widget.course?.score?.toString(),
+  );
   late var _grade = widget.course?.grade ?? Grade.a;
 
   @override
   void dispose() {
     _code.dispose();
     _units.dispose();
+    _score.dispose();
     super.dispose();
+  }
+
+  void _gradeFromScore(String input) {
+    final score = int.tryParse(input.trim());
+    if (score == null || Validators.score(input) != null) return;
+    setState(() => _grade = Grade.fromScore(score));
+  }
+
+  void _selectGrade(Grade grade) {
+    final score = int.tryParse(_score.text.trim());
+    if (score != null && Grade.fromScore(score) != grade) _score.clear();
+    setState(() => _grade = grade);
   }
 
   void _save() {
@@ -41,6 +57,7 @@ class _CourseSheetState extends State<CourseSheet> {
         code: _code.text.trim().toUpperCase(),
         units: int.parse(_units.text.trim()),
         grade: _grade,
+        score: int.tryParse(_score.text.trim()),
       ),
     );
   }
@@ -83,11 +100,26 @@ class _CourseSheetState extends State<CourseSheet> {
             ),
           ],
         ),
-        const SizedBox(height: 20),
-        GradePicker(
-          selected: _grade,
-          onSelected: (grade) => setState(() => _grade = grade),
+        const SizedBox(height: 12),
+        TextFormField(
+          key: const Key('course-score'),
+          controller: _score,
+          validator: Validators.score,
+          onChanged: _gradeFromScore,
+          keyboardType: TextInputType.number,
+          onFieldSubmitted: (_) => _save(),
+          inputFormatters: [LengthLimitingTextInputFormatter(4)],
+          decoration: const InputDecoration(
+            labelText: 'Score out of 100 (optional)',
+          ),
         ),
+        const SizedBox(height: 20),
+        const Text(
+          'Grade',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 10),
+        GradePicker(selected: _grade, onSelected: _selectGrade),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: _save,

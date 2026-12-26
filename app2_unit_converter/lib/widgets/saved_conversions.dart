@@ -7,11 +7,13 @@ class SavedConversions extends StatelessWidget {
   const SavedConversions({
     super.key,
     required this.conversions,
+    required this.decimals,
     required this.onSelected,
     required this.onRemoved,
   });
 
   final List<SavedConversion> conversions;
+  final int decimals;
   final ValueChanged<SavedConversion> onSelected;
   final ValueChanged<SavedConversion> onRemoved;
 
@@ -28,6 +30,7 @@ class SavedConversions extends StatelessWidget {
         for (final conversion in conversions)
           _SavedRow(
             conversion: conversion,
+            decimals: decimals,
             onTap: () => onSelected(conversion),
             onRemove: () => onRemoved(conversion),
           ),
@@ -39,11 +42,13 @@ class SavedConversions extends StatelessWidget {
 class _SavedRow extends StatelessWidget {
   const _SavedRow({
     required this.conversion,
+    required this.decimals,
     required this.onTap,
     required this.onRemove,
   });
 
   final SavedConversion conversion;
+  final int decimals;
   final VoidCallback onTap;
   final VoidCallback onRemove;
 
@@ -51,7 +56,10 @@ class _SavedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final SavedConversion(:value, :from, :to) = conversion;
-    final result = UnitConverter.format(UnitConverter.convert(value, from, to));
+    final result = UnitConverter.format(
+      UnitConverter.convert(value, from, to),
+      decimals: decimals,
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -69,7 +77,7 @@ class _SavedRow extends StatelessWidget {
                   child: Text.rich(
                     TextSpan(
                       text:
-                          '${UnitConverter.format(value)} ${from.symbol}  =  ',
+                          '${UnitConverter.format(value, decimals: decimals)} ${from.symbol}  =  ',
                       children: [
                         TextSpan(
                           text: '$result ${to.symbol}',

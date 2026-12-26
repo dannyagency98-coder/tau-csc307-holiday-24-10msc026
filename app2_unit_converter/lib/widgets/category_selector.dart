@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/unit_category.dart';
@@ -15,38 +16,92 @@ class CategorySelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: SegmentedButton<UnitCategory>(
-        showSelectedIcon: false,
-        style: ButtonStyle(
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 8),
-          ),
-          side: const WidgetStatePropertyAll(BorderSide.none),
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? Colors.white
-                : AppColors.cobaltDeep,
-          ),
-          foregroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? AppColors.cobalt
-                : AppColors.sky,
-          ),
-        ),
-        segments: [
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        spacing: 8,
+        children: [
           for (final category in UnitCategory.values)
-            ButtonSegment(
-              value: category,
-              label: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(category.label, maxLines: 1),
-              ),
+            _CategoryOption(
+              category: category,
+              isSelected: category == selected,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onSelected(category);
+              },
             ),
         ],
-        selected: {selected},
-        onSelectionChanged: (selection) => onSelected(selection.first),
+      ),
+    );
+  }
+}
+
+class _CategoryOption extends StatefulWidget {
+  const _CategoryOption({
+    required this.category,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final UnitCategory category;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  State<_CategoryOption> createState() => _CategoryOptionState();
+}
+
+class _CategoryOptionState extends State<_CategoryOption> {
+  @override
+  void didUpdateWidget(_CategoryOption oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isSelected && !oldWidget.isSelected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _bringIntoView());
+    }
+  }
+
+  void _bringIntoView() {
+    if (!mounted) return;
+    Scrollable.of(context).position.ensureVisible(
+      context.findRenderObject()!,
+      alignment: 0.5,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = widget.isSelected ? AppColors.cobalt : AppColors.sky;
+    return Semantics(
+      button: true,
+      selected: widget.isSelected,
+      child: Material(
+        color: widget.isSelected ? Colors.white : AppColors.cobaltDeep,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+            child: Row(
+              children: [
+                Icon(widget.category.icon, size: 20, color: foreground),
+                const SizedBox(width: 8),
+                Text(
+                  widget.category.label,
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
