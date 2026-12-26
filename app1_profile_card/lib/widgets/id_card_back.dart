@@ -39,16 +39,22 @@ class IdCardBack extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Please get in touch with its owner.',
-                        style: TextStyle(
-                          color: colors.soft,
-                          fontSize: 15,
-                          height: 1.4,
+                      if (!student.hasEmergencyDetails) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          'Please get in touch with its owner.',
+                          style: TextStyle(
+                            color: colors.soft,
+                            fontSize: 15,
+                            height: 1.4,
+                          ),
                         ),
-                      ),
+                      ],
                       const Spacer(),
+                      if (student.hasEmergencyDetails) ...[
+                        _EmergencyLines(student: student),
+                        const SizedBox(height: 12),
+                      ],
                       _ContactLine(student.phone),
                       const SizedBox(height: 4),
                       _ContactLine(student.email),
@@ -64,7 +70,7 @@ class IdCardBack extends StatelessWidget {
                     Code39Barcode(
                       value: student.matricNumber,
                       color: AppColors.ink,
-                      height: 72,
+                      height: 60,
                     ),
                     const SizedBox(height: 10),
                     FittedBox(
@@ -106,6 +112,37 @@ class _ContactLine extends StatelessWidget {
           fontSize: 17,
           fontWeight: FontWeight.w600,
         ),
+      ),
+    );
+  }
+}
+
+class _EmergencyLines extends StatelessWidget {
+  const _EmergencyLines({required this.student});
+
+  final Student student;
+
+  @override
+  Widget build(BuildContext context) {
+    final Student(:emergencyName, :emergencyPhone, :bloodGroup) = student;
+    return DefaultTextStyle.merge(
+      style: TextStyle(
+        color: CardColors.of(context).accent,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (bloodGroup.isNotEmpty) Text('Blood group $bloodGroup'),
+          if (emergencyPhone.isNotEmpty)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'Emergency: ${[emergencyName, emergencyPhone].join(' ').trim()}',
+              ),
+            ),
+        ],
       ),
     );
   }
