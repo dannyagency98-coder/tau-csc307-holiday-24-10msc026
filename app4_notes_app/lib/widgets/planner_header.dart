@@ -10,12 +10,14 @@ class PlannerHeader extends StatelessWidget {
     required this.total,
     required this.dueCount,
     required this.searchField,
+    required this.onOpenSettings,
   });
 
   final int done;
   final int total;
   final int dueCount;
   final Widget searchField;
+  final VoidCallback onOpenSettings;
 
   String get _status {
     if (total == 0) return 'A clear page for today';
@@ -37,33 +39,47 @@ class PlannerHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              children: [
-                Text(
-                  '${today.day}',
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 112,
-                    height: 0.95,
-                    letterSpacing: -4,
-                    fontWeight: FontWeight.w800,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    children: [
+                      Text(
+                        '${today.day}',
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 112,
+                          height: 0.95,
+                          letterSpacing: -4,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Text(
+                        '${DateFormat('EEEE').format(today)}\n'
+                        '${DateFormat('MMMM').format(today)}',
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 28,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 16),
-                Text(
-                  '${DateFormat('EEEE').format(today)}\n'
-                  '${DateFormat('MMMM').format(today)}',
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 28,
-                    height: 1.15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
+              ),
+              IconButton(
+                tooltip: 'Settings',
+                color: AppColors.ink,
+                onPressed: onOpenSettings,
+                icon: const Icon(Icons.settings_rounded),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           Text(

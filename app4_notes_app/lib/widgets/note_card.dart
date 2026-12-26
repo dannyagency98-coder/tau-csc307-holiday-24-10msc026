@@ -1,11 +1,13 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/note.dart';
 import '../theme/app_theme.dart';
+import '../utils/note_format.dart';
 import '../utils/timestamp.dart';
 import 'checklist_preview.dart';
-import 'due_badge.dart';
+import 'done_checkbox.dart';
+import 'note_badges.dart';
+import 'pin_button.dart';
 
 class NoteCard extends StatelessWidget {
   const NoteCard({
@@ -56,34 +58,24 @@ class NoteCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                IconButton(
-                  tooltip: note.isPinned ? 'Unpin' : 'Pin',
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    onTogglePinned();
-                  },
-                  icon: Icon(
-                    note.isPinned
-                        ? Icons.push_pin_rounded
-                        : Icons.push_pin_outlined,
-                    size: 20,
-                    color: note.isPinned ? AppColors.ink : AppColors.inkSoft,
-                  ),
-                ),
+                PinButton(isPinned: note.isPinned, onPressed: onTogglePinned),
               ],
             ),
             if (note.body.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                child: Text(
-                  note.body,
+                child: Text.rich(
+                  NoteFormat.build(
+                    note.body,
+                    showMarks: false,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 15,
+                      height: 1.4,
+                    ),
+                  ),
                   maxLines: note.isDone ? 2 : 8,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 15,
-                    height: 1.4,
-                  ),
                 ),
               ),
             if (note.checklist.isNotEmpty)
@@ -91,30 +83,16 @@ class NoteCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: ChecklistPreview(note: note, onToggle: onToggleItem),
               ),
-            if (note.dueDate case final dueDate?)
+            if (note.dueDate != null || note.label != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: DueBadge(dueDate: dueDate, isDone: note.isDone),
-                ),
+                child: NoteBadges(note: note),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
               child: Row(
                 children: [
-                  Checkbox(
-                    value: note.isDone,
-                    onChanged: (_) {
-                      HapticFeedback.selectionClick();
-                      onToggleDone();
-                    },
-                    shape: const CircleBorder(),
-                    side: const BorderSide(color: AppColors.ink, width: 2),
-                    activeColor: AppColors.ink,
-                    checkColor: note.color.paper,
-                    semanticLabel: 'Mark ${note.title} as done',
-                  ),
+                  DoneCheckbox(note: note, onToggled: onToggleDone),
                   Expanded(
                     child: Text(
                       formatShortTimestamp(note.updatedAt),
