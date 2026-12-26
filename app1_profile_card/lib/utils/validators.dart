@@ -38,6 +38,12 @@ abstract final class Validators {
         (_email.hasMatch(input!.trim()) ? null : 'Enter a valid email');
   }
 
+  static String? optional(String? input) => null;
+
+  static String? optionalPhone(String? input) {
+    return input == null || input.trim().isEmpty ? null : phone(input);
+  }
+
   static String? phone(String? input) {
     return required(input) ??
         (_phone.hasMatch(input!.trim()) ? null : 'Enter a valid phone number');

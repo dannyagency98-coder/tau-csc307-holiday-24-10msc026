@@ -12,6 +12,9 @@ class Student {
     required this.phone,
     required this.github,
     this.photo,
+    this.emergencyName = '',
+    this.emergencyPhone = '',
+    this.bloodGroup = '',
   });
 
   factory Student.fromJson(Map<String, dynamic> json) {
@@ -28,6 +31,9 @@ class Student {
         final String source => base64Decode(source),
         _ => null,
       },
+      emergencyName: json['emergencyName'] as String? ?? '',
+      emergencyPhone: json['emergencyPhone'] as String? ?? '',
+      bloodGroup: json['bloodGroup'] as String? ?? '',
     );
   }
 
@@ -40,6 +46,15 @@ class Student {
   final String phone;
   final String github;
   final Uint8List? photo;
+  final String emergencyName;
+  final String emergencyPhone;
+  final String bloodGroup;
+
+  static const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
+  bool get hasEmergencyDetails {
+    return emergencyPhone.isNotEmpty || bloodGroup.isNotEmpty;
+  }
 
   String get initials {
     return fullName
@@ -63,6 +78,9 @@ class Student {
       'phone': phone,
       'github': github,
       'photo': image == null ? null : base64Encode(image),
+      'emergencyName': emergencyName,
+      'emergencyPhone': emergencyPhone,
+      'bloodGroup': bloodGroup,
     };
   }
 }

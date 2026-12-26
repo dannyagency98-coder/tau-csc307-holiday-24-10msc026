@@ -10,6 +10,8 @@ class ProfileStorage {
   static const _darkModeKey = 'darkMode';
   static const _designKey = 'cardDesign';
 
+  static const keys = [_studentKey, _darkModeKey, _designKey];
+
   Future<Student?> loadStudent() async {
     final preferences = await SharedPreferences.getInstance();
     final source = preferences.getString(_studentKey);
