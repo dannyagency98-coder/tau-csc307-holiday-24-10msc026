@@ -5,11 +5,12 @@ import '../utils/formatters.dart';
 import '../utils/validators.dart';
 
 class BudgetDialog extends StatefulWidget {
-  const BudgetDialog({super.key, required this.currentBudget});
+  const BudgetDialog({super.key, required this.title, required this.current});
 
   static const cleared = 0.0;
 
-  final double? currentBudget;
+  final String title;
+  final double? current;
 
   @override
   State<BudgetDialog> createState() => _BudgetDialogState();
@@ -18,7 +19,7 @@ class BudgetDialog extends StatefulWidget {
 class _BudgetDialogState extends State<BudgetDialog> {
   final _formKey = GlobalKey<FormState>();
   late final _controller = TextEditingController(
-    text: switch (widget.currentBudget) {
+    text: switch (widget.current) {
       final budget? => Formatters.input(budget),
       null => '',
     },
@@ -41,10 +42,10 @@ class _BudgetDialogState extends State<BudgetDialog> {
       scrollable: true,
       title: Row(
         children: [
-          const Expanded(child: Text('Monthly budget')),
-          if (widget.currentBudget != null)
+          Expanded(child: Text(widget.title)),
+          if (widget.current != null)
             IconButton(
-              tooltip: 'Remove budget',
+              tooltip: 'Remove amount',
               onPressed: () => Navigator.pop(context, BudgetDialog.cleared),
               icon: const Icon(Icons.delete_outline_rounded),
             ),
@@ -71,7 +72,7 @@ class _BudgetDialogState extends State<BudgetDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save budget')),
+        FilledButton(onPressed: _save, child: const Text('Save')),
       ],
     );
   }
