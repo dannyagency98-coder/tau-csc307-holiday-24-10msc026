@@ -4,11 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import '../models/checklist_item.dart';
 import '../models/note.dart';
 import '../models/note_color.dart';
+import '../models/note_template.dart';
+import '../services/share_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/note_format.dart';
+import '../utils/note_text.dart';
 import '../utils/timestamp.dart';
 import '../widgets/checklist_editor.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/due_date_button.dart';
+import '../widgets/format_bar.dart';
+import '../widgets/label_button.dart';
+import '../widgets/repeat_button.dart';
+import '../widgets/template_picker.dart';
 
 class NoteEditorResult {
   const NoteEditorResult.saved(this.note) : isDeleted = false;
@@ -19,25 +27,35 @@ class NoteEditorResult {
   final bool isDeleted;
 }
 
+enum _NoteAction { share, copy, archive, delete }
+
 class NoteEditorScreen extends StatefulWidget {
-  const NoteEditorScreen({super.key, this.note});
+  const NoteEditorScreen({super.key, this.note, this.dueDate});
 
   final Note? note;
+  final DateTime? dueDate;
 
   @override
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
 }
 
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
+  static const _titleLimit = 80;
+
   final _formKey = GlobalKey<FormState>();
   late final _titleController = TextEditingController(text: widget.note?.title);
-  late final _bodyController = TextEditingController(text: widget.note?.body);
+  late final _bodyController = NoteTextController(text: widget.note?.body);
+  final _bodyFocus = FocusNode();
+  final _bodyHistory = UndoHistoryController();
   late final _checklist = [
     for (final item in widget.note?.checklist ?? const <ChecklistItem>[])
       ChecklistDraft(item: item),
   ];
   late var _color = widget.note?.color ?? NoteColor.butter;
-  late var _dueDate = widget.note?.dueDate;
+  late final _firstDueDate = widget.note?.dueDate ?? widget.dueDate;
+  late var _dueDate = _firstDueDate;
+  late var _label = widget.note?.label;
+  late var _repeat = widget.note?.repeat;
   late var _isPinned = widget.note?.isPinned ?? false;
 
   List<ChecklistItem> get _items {
@@ -60,11 +78,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     return false;
   }
 
+  bool get _isBlank {
+    return widget.note == null &&
+        _titleController.text.isEmpty &&
+        _bodyController.text.isEmpty &&
+        _checklist.isEmpty;
+  }
+
   bool get _hasChanges {
     return _titleController.text != (widget.note?.title ?? '') ||
         _bodyController.text != (widget.note?.body ?? '') ||
         _checklistChanged ||
-        _dueDate != widget.note?.dueDate ||
+        _dueDate != _firstDueDate ||
+        _label != widget.note?.label ||
+        _repeat != widget.note?.repeat ||
         _color != (widget.note?.color ?? NoteColor.butter) ||
         _isPinned != (widget.note?.isPinned ?? false);
   }
@@ -73,10 +100,32 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   void dispose() {
     _titleController.dispose();
     _bodyController.dispose();
+    _bodyFocus.dispose();
+    _bodyHistory.dispose();
     for (final draft in _checklist) {
       draft.dispose();
     }
     super.dispose();
+  }
+
+  void _useTemplate(NoteTemplate template) {
+    setState(() {
+      _titleController.text = template.title;
+      _bodyController.text = template.body;
+      _checklist.addAll([
+        for (final text in template.items)
+          ChecklistDraft(item: ChecklistItem(text: text)),
+      ]);
+      _color = template.color;
+      _label = template.label;
+    });
+  }
+
+  void _setDueDate(DateTime? date) {
+    setState(() {
+      _dueDate = date;
+      if (date == null) _repeat = null;
+    });
   }
 
   void _addItem() {
@@ -92,7 +141,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => draft.dispose());
   }
 
-  void _save() {
+  void _save({bool? isArchived}) {
     if (!_formKey.currentState!.validate()) return;
     final title = _titleController.text.trim();
     final body = _bodyController.text.trim();
@@ -103,7 +152,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           color: _color,
           checklist: _items,
           dueDate: () => _dueDate,
+          label: () => _label,
           isPinned: _isPinned,
+          isArchived: isArchived,
+          repeat: () => _repeat,
           updatedAt: DateTime.now(),
         ) ??
         Note.create(
@@ -112,10 +164,63 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           color: _color,
           checklist: _items,
           dueDate: _dueDate,
+          label: _label,
           isPinned: _isPinned,
+          repeat: _repeat,
         );
     Navigator.pop(context, NoteEditorResult.saved(note));
   }
+
+  void _copy() {
+    if (!_formKey.currentState!.validate()) return;
+    final note = Note.create(
+      title: _copyTitle,
+      body: _bodyController.text.trim(),
+      color: _color,
+      checklist: _items,
+      dueDate: _dueDate,
+      label: _label,
+      repeat: _repeat,
+    );
+    Navigator.pop(context, NoteEditorResult.saved(note));
+  }
+
+  String get _copyTitle {
+    const suffix = ' copy';
+    final title = _titleController.text.trim().characters;
+    return '${title.take(_titleLimit - suffix.length)}$suffix';
+  }
+
+  void _share(BuildContext context) {
+    ShareService.text(
+      context,
+      noteAsText(
+        title: _titleController.text.trim(),
+        body: _bodyController.text.trim(),
+        checklist: _items,
+      ),
+    );
+  }
+
+  void _runAction(BuildContext context, _NoteAction action, Note note) {
+    switch (action) {
+      case _NoteAction.share:
+        _share(context);
+      case _NoteAction.copy:
+        _copy();
+      case _NoteAction.archive:
+        _save(isArchived: !note.isArchived);
+      case _NoteAction.delete:
+        _delete(note);
+    }
+  }
+
+  String _describe(_NoteAction action, Note note) => switch (action) {
+    _NoteAction.share => 'Share',
+    _NoteAction.copy => 'Make a copy',
+    _NoteAction.archive => note.isArchived ? 'Move back' : 'Archive',
+    _NoteAction.delete => 'Delete',
+  };
 
   void _delete(Note note) {
     Navigator.pop(context, NoteEditorResult.deleted(note));
@@ -190,10 +295,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ),
         ),
         if (note != null)
-          IconButton(
-            tooltip: 'Delete note',
-            onPressed: () => _delete(note),
-            icon: const Icon(Icons.delete_outline_rounded),
+          Builder(
+            builder: (context) => PopupMenuButton<_NoteAction>(
+              tooltip: 'More',
+              icon: const Icon(Icons.more_vert_rounded),
+              onSelected: (action) => _runAction(context, action, note),
+              itemBuilder: (_) => [
+                for (final action in _NoteAction.values)
+                  PopupMenuItem(
+                    value: action,
+                    child: Text(_describe(action, note)),
+                  ),
+              ],
+            ),
           ),
         const SizedBox(width: 8),
         FilledButton(
@@ -202,7 +316,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             backgroundColor: AppColors.ink,
             foregroundColor: Colors.white,
           ),
-          onPressed: _save,
+          onPressed: () => _save(),
           child: const Text('Save'),
         ),
         const SizedBox(width: 20),
@@ -212,6 +326,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   Widget _buildPage() {
     final note = widget.note;
+    final words = countWords(_bodyController.text);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       child: Form(
@@ -220,9 +335,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              note == null
-                  ? 'New note'
-                  : 'Created ${formatTimestamp(note.createdAt)}',
+              [
+                note == null
+                    ? 'New note'
+                    : 'Created ${formatTimestamp(note.createdAt)}',
+                if (words > 0) formatWordCount(words),
+              ].join(', '),
               style: const TextStyle(fontSize: 15, color: AppColors.inkSoft),
             ),
             const SizedBox(height: 4),
@@ -234,7 +352,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               validator: (value) => value == null || value.trim().isEmpty
                   ? 'Enter a title'
                   : null,
-              inputFormatters: [LengthLimitingTextInputFormatter(80)],
+              inputFormatters: [LengthLimitingTextInputFormatter(_titleLimit)],
               minLines: 1,
               maxLines: 3,
               keyboardType: TextInputType.text,
@@ -253,6 +371,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             TextFormField(
               key: const Key('body-input'),
               controller: _bodyController,
+              focusNode: _bodyFocus,
+              undoController: _bodyHistory,
+              inputFormatters: [BulletFormatter()],
               onChanged: (_) => setState(() {}),
               minLines: 2,
               maxLines: null,
@@ -266,7 +387,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               ),
               decoration: _plainDecoration('Start writing'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
             ChecklistEditor(
               drafts: _checklist,
               onChanged: () => setState(() {}),
@@ -274,10 +395,27 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               onRemove: _removeItem,
             ),
             const SizedBox(height: 8),
-            DueDateButton(
-              dueDate: _dueDate,
-              onChanged: (date) => setState(() => _dueDate = date),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                DueDateButton(dueDate: _dueDate, onChanged: _setDueDate),
+                if (_dueDate != null)
+                  RepeatButton(
+                    repeat: _repeat,
+                    onChanged: (repeat) => setState(() => _repeat = repeat),
+                  ),
+                LabelButton(
+                  label: _label,
+                  onChanged: (label) => setState(() => _label = label),
+                ),
+              ],
             ),
+            if (_isBlank) ...[
+              const SizedBox(height: 28),
+              TemplatePicker(onSelected: _useTemplate),
+            ],
           ],
         ),
       ),
@@ -301,9 +439,21 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Widget _buildToolbar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-      child: ColorPicker(
-        selected: _color,
-        onSelected: (color) => setState(() => _color = color),
+      child: TextFieldTapRegion(
+        child: ListenableBuilder(
+          listenable: _bodyFocus,
+          builder: (context, _) => _bodyFocus.hasFocus
+              ? FormatBar(
+                  controller: _bodyController,
+                  history: _bodyHistory,
+                  onChanged: () => setState(() {}),
+                  onClosed: _bodyFocus.unfocus,
+                )
+              : ColorPicker(
+                  selected: _color,
+                  onSelected: (color) => setState(() => _color = color),
+                ),
+        ),
       ),
     );
   }

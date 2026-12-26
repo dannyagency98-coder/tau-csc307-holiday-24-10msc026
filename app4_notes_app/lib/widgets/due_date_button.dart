@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
 import '../utils/due_date.dart';
 import 'paper_button.dart';
 
@@ -37,23 +36,12 @@ class DueDateButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = dueDate;
-    return Row(
-      children: [
-        Flexible(
-          child: PaperButton(
-            icon: Icons.event_rounded,
-            label: date == null ? 'Add due date' : formatDueDate(date),
-            onPressed: () => _pick(context),
-          ),
-        ),
-        if (date != null)
-          IconButton(
-            tooltip: 'Remove due date',
-            color: AppColors.ink,
-            onPressed: () => onChanged(null),
-            icon: const Icon(Icons.close_rounded, size: 20),
-          ),
-      ],
+    return PaperButton(
+      icon: Icons.event_rounded,
+      label: date == null ? 'Add due date' : formatDueDate(date),
+      onPressed: () => _pick(context),
+      removeTooltip: 'Remove due date',
+      onRemove: date == null ? null : () => onChanged(null),
     );
   }
 }
