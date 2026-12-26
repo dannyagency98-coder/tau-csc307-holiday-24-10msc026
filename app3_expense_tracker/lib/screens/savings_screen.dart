@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/savings_goal.dart';
 import '../state/budget_store.dart';
-import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../utils/validators.dart';
 import '../widgets/goal_form.dart';
 import '../widgets/goal_ring.dart';
+import '../widgets/plum_app_bar.dart';
 
 class SavingsScreen extends StatefulWidget {
   const SavingsScreen({super.key, required this.store});
@@ -96,20 +96,8 @@ class _SavingsScreenState extends State<SavingsScreen> {
   }
 
   AppBar _buildAppBar(SavingsGoal? goal) {
-    return AppBar(
-      backgroundColor: AppColors.plum,
-      foregroundColor: Colors.white,
-      scrolledUnderElevation: 0,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
-      title: const Text(
-        'Savings goal',
-        style: TextStyle(
-          fontFamily: 'Bricolage Grotesque',
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
-      ),
+    return PlumAppBar(
+      title: 'Savings goal',
       actions: [
         if (goal != null && !_isEditing) ...[
           IconButton(

@@ -1,17 +1,30 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/account.dart';
+import '../models/repeating_transaction.dart';
 import '../models/transaction.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../utils/validators.dart';
+import '../widgets/account_picker.dart';
 import '../widgets/amount_field.dart';
 import '../widgets/category_picker.dart';
+import '../widgets/plum_app_bar.dart';
+import '../widgets/repeat_picker.dart';
+import '../widgets/suggestion_chips.dart';
+
+typedef TransactionDraft = ({Transaction transaction, RepeatInterval? repeat});
 
 class TransactionScreen extends StatefulWidget {
-  const TransactionScreen({super.key, this.transaction});
+  const TransactionScreen({
+    super.key,
+    this.transaction,
+    this.suggestions = const [],
+  });
 
   final Transaction? transaction;
+  final List<Transaction> suggestions;
 
   @override
   State<TransactionScreen> createState() => _TransactionScreenState();
@@ -29,6 +42,8 @@ class _TransactionScreenState extends State<TransactionScreen> {
   late var _category = widget.transaction?.category ?? TransactionCategory.food;
   late var _date =
       widget.transaction?.date ?? DateUtils.dateOnly(DateTime.now());
+  late var _account = widget.transaction?.account ?? Account.bank;
+  RepeatInterval? _repeat;
 
   @override
   void dispose() {
@@ -40,6 +55,16 @@ class _TransactionScreenState extends State<TransactionScreen> {
   void _selectType(TransactionType type) {
     if (type == _category.type) return;
     setState(() => _category = TransactionCategory.forType(type).first);
+  }
+
+  void _useAgain(Transaction transaction) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _title.text = transaction.title;
+      _amount.text = Formatters.input(transaction.amount);
+      _category = transaction.category;
+      _account = transaction.account;
+    });
   }
 
   Future<void> _pickDate() async {
@@ -64,38 +89,27 @@ class _TransactionScreenState extends State<TransactionScreen> {
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
-    Navigator.pop(
-      context,
-      Transaction(
-        id:
-            widget.transaction?.id ??
-            DateTime.now().microsecondsSinceEpoch.toString(),
-        title: _title.text.trim(),
-        amount: Validators.parseAmount(_amount.text)!,
-        category: _category,
-        date: _date,
-      ),
+    final transaction = Transaction(
+      id:
+          widget.transaction?.id ??
+          DateTime.now().microsecondsSinceEpoch.toString(),
+      title: _title.text.trim(),
+      amount: Validators.parseAmount(_amount.text)!,
+      category: _category,
+      date: _date,
+      account: _account,
     );
+    Navigator.pop<TransactionDraft>(context, (
+      transaction: transaction,
+      repeat: _repeat,
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     final isNew = widget.transaction == null;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.plum,
-        foregroundColor: Colors.white,
-        systemOverlayStyle: SystemUiOverlayStyle.light,
-        title: Text(
-          isNew ? 'New transaction' : 'Edit transaction',
-          style: const TextStyle(
-            fontFamily: 'Bricolage Grotesque',
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
-      ),
+      appBar: PlumAppBar(title: isNew ? 'New transaction' : 'Edit transaction'),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -129,11 +143,18 @@ class _TransactionScreenState extends State<TransactionScreen> {
   }
 
   Widget _buildDetails(bool isNew) {
+    final suggestions = widget.suggestions
+        .where((item) => item.type == _category.type)
+        .toList();
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (suggestions.isNotEmpty) ...[
+            SuggestionChips(suggestions: suggestions, onSelected: _useAgain),
+            const SizedBox(height: 20),
+          ],
           TextFormField(
             key: const Key('title-input'),
             controller: _title,
@@ -148,18 +169,40 @@ class _TransactionScreenState extends State<TransactionScreen> {
             selected: _category,
             onSelected: (category) => setState(() => _category = category),
           ),
-          const SizedBox(height: 12),
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            onTap: _pickDate,
-            leading: const Icon(Icons.calendar_today_rounded),
-            title: Text(
-              Formatters.date(_date),
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          const SizedBox(height: 20),
+          Card(
+            child: ListTile(
+              onTap: _pickDate,
+              leading: Icon(
+                Icons.calendar_today_rounded,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: Text(
+                Formatters.date(_date),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
             ),
-            trailing: const Icon(Icons.chevron_right_rounded),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
+          AccountPicker(
+            title: _category.type == TransactionType.income
+                ? 'Paid into'
+                : 'Paid from',
+            selected: _account,
+            onSelected: (account) => setState(() => _account = account),
+          ),
+          if (isNew) ...[
+            const SizedBox(height: 20),
+            RepeatPicker(
+              selected: _repeat,
+              onSelected: (interval) => setState(() => _repeat = interval),
+            ),
+          ],
+          const SizedBox(height: 24),
           FilledButton(
             onPressed: _save,
             child: Text(

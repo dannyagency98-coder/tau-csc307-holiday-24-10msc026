@@ -1,33 +1,49 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/account.dart';
 import '../models/ledger_entry.dart';
 import '../models/transaction.dart';
 import '../models/transaction_filter.dart';
 import '../state/budget_store.dart';
+import '../state/settings_store.dart';
 import '../theme/app_theme.dart';
+import '../utils/account_icons.dart';
+import '../utils/formatters.dart';
+import '../widgets/add_button.dart';
 import '../widgets/balance_header.dart';
-import '../widgets/budget_dialog.dart';
 import '../widgets/category_tiles.dart';
 import '../widgets/ledger_rows.dart';
+import '../widgets/plum_app_bar.dart';
+import '../widgets/transaction_search_field.dart';
 import '../widgets/type_selector.dart';
-import 'report_screen.dart';
+import 'accounts_screen.dart';
+import 'repeating_screen.dart';
 import 'savings_screen.dart';
+import 'settings_screen.dart';
 import 'transaction_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.store});
+  const HomeScreen({
+    super.key,
+    required this.store,
+    required this.settings,
+    required this.onOpenBudgets,
+  });
 
   final BudgetStore store;
+  final SettingsStore settings;
+  final VoidCallback onOpenBudgets;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const _wideBreakpoint = 760.0;
+  static const _wideBreakpoint = 680.0;
 
+  final _search = TextEditingController();
   var _filter = const TransactionFilter();
+  var _isScrolled = false;
 
   late final AppLifecycleListener _lifecycle;
 
@@ -36,11 +52,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+    _lifecycle = AppLifecycleListener(
+      onResume: () => _store.addDueTransactions(DateTime.now()),
+    );
   }
 
   @override
   void dispose() {
+    _search.dispose();
     _lifecycle.dispose();
     super.dispose();
   }
@@ -48,41 +67,71 @@ class _HomeScreenState extends State<HomeScreen> {
   void _setFilter(TransactionFilter filter) => setState(() => _filter = filter);
 
   Future<void> _openTransaction([Transaction? transaction]) async {
-    final result = await Navigator.push<Transaction>(
+    final result = await Navigator.push<TransactionDraft>(
       context,
       MaterialPageRoute(
-        builder: (_) => TransactionScreen(transaction: transaction),
+        builder: (_) => TransactionScreen(
+          transaction: transaction,
+          suggestions: transaction == null ? _store.suggestions() : const [],
+        ),
       ),
     );
     if (result == null || !mounted) return;
-    if (!_filter.matches(result)) _setFilter(const TransactionFilter());
-    await _store.save(result);
+    final (transaction: saved, :repeat) = result;
+    if (!_filter.matches(saved)) {
+      _search.clear();
+      _setFilter(const TransactionFilter());
+    }
+    await _store.save(saved);
+    if (repeat != null) await _store.repeat(saved, repeat);
+    if (mounted) _warnIfOverLimit(saved.category);
   }
 
-  void _openReport() {
-    Navigator.push<void>(
+  Future<void> _openAccounts() async {
+    final account = await Navigator.push<Account>(
       context,
-      MaterialPageRoute(builder: (_) => ReportScreen(store: _store)),
+      MaterialPageRoute(builder: (_) => AccountsScreen(store: _store)),
     );
+    if (account != null && mounted) {
+      _search.clear();
+      _setFilter(TransactionFilter(account: account));
+    }
   }
 
-  void _openSavings() {
-    Navigator.push<void>(
-      context,
-      MaterialPageRoute(builder: (_) => SavingsScreen(store: _store)),
-    );
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.metrics.axis == Axis.vertical) {
+      final isScrolled = notification.metrics.pixels > 40;
+      if (isScrolled != _isScrolled) setState(() => _isScrolled = isScrolled);
+    }
+    return false;
   }
 
-  Future<void> _editBudget() async {
-    final budget = await showDialog<double>(
-      context: context,
-      builder: (_) => BudgetDialog(currentBudget: _store.budget),
-    );
-    if (budget == null) return;
-    await _store.setBudget(budget == BudgetDialog.cleared ? null : budget);
+  void _open(Widget screen) {
+    Navigator.push<void>(context, MaterialPageRoute(builder: (_) => screen));
+  }
+
+  void _warnIfOverLimit(TransactionCategory category) {
+    final over = _store.amountOverLimit(category);
+    if (over == 0) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 5),
+          content: Text(
+            '${category.label} is ${Formatters.money(over)} over its limit',
+          ),
+          action: SnackBarAction(
+            label: 'See budgets',
+            onPressed: widget.onOpenBudgets,
+          ),
+        ),
+      );
   }
 
   void _delete(Transaction transaction) {
+    FocusScope.of(context).unfocus();
     _store.remove(transaction);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -102,47 +151,49 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 20,
+      appBar: PlumAppBar(
+        title: 'Holiday budget',
         actions: [
           IconButton(
-            tooltip: 'Monthly report',
-            onPressed: _openReport,
-            icon: const Icon(Icons.bar_chart_rounded),
+            tooltip: 'Repeating transactions',
+            onPressed: () => _open(RepeatingScreen(store: _store)),
+            icon: const Icon(Icons.event_repeat_rounded),
+          ),
+          IconButton(
+            tooltip: 'Settings',
+            onPressed: () =>
+                _open(SettingsScreen(store: _store, settings: widget.settings)),
+            icon: const Icon(Icons.settings_rounded),
           ),
           const SizedBox(width: 8),
         ],
-        backgroundColor: AppColors.plum,
-        foregroundColor: Colors.white,
-        systemOverlayStyle: SystemUiOverlayStyle.light,
-        title: const Text(
-          'Holiday budget',
-          style: TextStyle(
-            fontFamily: 'Bricolage Grotesque',
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
       ),
-      bottomNavigationBar: _AddBar(onPressed: _openTransaction),
+      floatingActionButton: AddButton(
+        icon: Icons.add_rounded,
+        label: 'Add transaction',
+        isExtended: !_isScrolled,
+        onPressed: _openTransaction,
+      ),
       body: ListenableBuilder(
         listenable: _store,
         builder: (context, _) {
           if (_store.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              return constraints.maxWidth >= _wideBreakpoint
-                  ? _buildWide()
-                  : _buildLedger(
-                      leading: [
-                        _buildHeader(),
-                        if (!_store.isEmpty) _buildFilters(),
-                      ],
-                    );
-            },
+          return NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return constraints.maxWidth >= _wideBreakpoint
+                    ? _buildWide()
+                    : _buildLedger(
+                        leading: [
+                          _buildHeader(),
+                          if (!_store.isEmpty) _buildFilters(),
+                        ],
+                      );
+              },
+            ),
           );
         },
       ),
@@ -174,31 +225,53 @@ class _HomeScreenState extends State<HomeScreen> {
       child: BalanceHeader(
         store: _store,
         selectedDay: _filter.day,
-        onDaySelected: (day) => _setFilter(TransactionFilter(day: day)),
-        onEditBudget: _editBudget,
-        onOpenSavings: _openSavings,
+        isHidden: widget.settings.hidesAmounts,
+        onToggleHidden: widget.settings.toggleHidesAmounts,
+        onOpenAccounts: _openAccounts,
+        onDaySelected: (day) => _setFilter(_filter.withDay(day)),
+        onOpenBudget: widget.onOpenBudgets,
+        onOpenSavings: () => _open(SavingsScreen(store: _store)),
       ),
     );
   }
 
   Widget _buildFilters() {
+    final account = _filter.account;
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: TransactionSearchField(
+            controller: _search,
+            onChanged: (query) => _setFilter(_filter.withQuery(query)),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: TypeSelector(
             selected: _filter.type,
-            onSelected: (type) => _setFilter(TransactionFilter(type: type)),
+            onSelected: (type) => _setFilter(_filter.withType(type)),
           ),
         ),
         CategoryTiles(
           store: _store,
           type: _filter.type ?? TransactionType.expense,
           selected: _filter.category,
-          onSelected: (category) => _setFilter(
-            TransactionFilter(type: _filter.type, category: category),
-          ),
+          onSelected: (category) => _setFilter(_filter.withCategory(category)),
         ),
+        if (account != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InputChip(
+                avatar: Icon(account.icon, size: 18),
+                label: Text('${account.label} only'),
+                deleteButtonTooltipMessage: 'Show every account',
+                onDeleted: () => _setFilter(_filter.withAccount(null)),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -208,7 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return ListView.builder(
       physics: const ClampingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 96),
       itemCount: leading.length + (entries.isEmpty ? 1 : entries.length),
       itemBuilder: (context, index) {
         if (index < leading.length) return leading[index];
@@ -223,43 +296,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         };
       },
-    );
-  }
-}
-
-class _AddBar extends StatelessWidget {
-  const _AddBar({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
-      ),
-      child: SafeArea(
-        minimum: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: onPressed,
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Add transaction'),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -284,7 +320,7 @@ class _EmptyMessage extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             isFiltered
-                ? 'Choose another day, type or category.'
+                ? 'Try another search, day, type or category.'
                 : 'Add your first income or expense to see your balance.',
             style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant),
           ),

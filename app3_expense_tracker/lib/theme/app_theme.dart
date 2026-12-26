@@ -47,6 +47,7 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: scheme.surface,
       fontFamily: 'Bricolage Grotesque',
       appBarTheme: AppBarTheme(
+        titleSpacing: 20,
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
@@ -145,8 +146,113 @@ abstract final class AppTheme {
           color: scheme.onSurface,
         ),
       ),
-      snackBarTheme: const SnackBarThemeData(
+      navigationBarTheme: NavigationBarThemeData(
+        height: 68,
+        elevation: 0,
+        backgroundColor: scheme.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: scheme.primary,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 24,
+            color: states.contains(WidgetState.selected)
+                ? scheme.onPrimary
+                : scheme.onSurfaceVariant,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontFamily: 'Bricolage Grotesque',
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: states.contains(WidgetState.selected)
+                ? scheme.primary
+                : scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: scheme.surfaceContainer,
+        indicatorColor: scheme.primary,
+        selectedIconTheme: IconThemeData(color: scheme.onPrimary),
+        unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
+        selectedLabelTextStyle: TextStyle(
+          fontFamily: 'Bricolage Grotesque',
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: scheme.primary,
+        ),
+        unselectedLabelTextStyle: TextStyle(
+          fontFamily: 'Bricolage Grotesque',
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        elevation: 2,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        extendedTextStyle: const TextStyle(
+          fontFamily: 'Bricolage Grotesque',
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        elevation: 0,
+        insetPadding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        backgroundColor: scheme.onSurface,
+        actionTextColor: scheme.inversePrimary,
+        contentTextStyle: TextStyle(
+          fontFamily: 'Bricolage Grotesque',
+          fontSize: 16,
+          color: scheme.surface,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surface,
+        constraints: const BoxConstraints(maxWidth: 520),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: scheme.surfaceContainer,
+        elevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(
+            fontFamily: 'Bricolage Grotesque',
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurface,
+          ),
+        ),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: scheme.surface,
+        headerBackgroundColor: scheme.primary,
+        headerForegroundColor: scheme.onPrimary,
+        headerHeadlineStyle: const TextStyle(
+          fontFamily: 'Bricolage Grotesque',
+          fontSize: 30,
+          fontWeight: FontWeight.w800,
+        ),
+        dividerColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          textStyle: const TextStyle(
+            fontFamily: 'Bricolage Grotesque',
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     );
   }

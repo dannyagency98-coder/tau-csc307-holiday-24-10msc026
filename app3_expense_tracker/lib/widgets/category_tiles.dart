@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/transaction.dart';
 import '../state/budget_store.dart';
-import '../utils/category_icons.dart';
-import '../utils/formatters.dart';
+import '../utils/category_colors.dart';
+import 'amount_privacy.dart';
+import 'category_badge.dart';
 import 'share_bar.dart';
 
 class CategoryTiles extends StatelessWidget {
@@ -60,7 +61,7 @@ class _CategoryTile extends StatelessWidget {
   });
 
   static const _width = 116.0;
-  static const _baseHeight = 92.0;
+  static const _baseHeight = 104.0;
   static const _textHeight = 44.0;
 
   final TransactionCategory category;
@@ -72,13 +73,14 @@ class _CategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final color = category.colorIn(scheme);
     final textScaler = MediaQuery.textScalerOf(context);
 
     return Semantics(
       button: true,
       selected: isSelected,
       label:
-          '${category.label}, ${Formatters.money(total)}, '
+          '${category.label}, ${AmountPrivacy.money(context, total)}, '
           '${(share * 100).round()} percent',
       excludeSemantics: true,
       child: Material(
@@ -86,7 +88,7 @@ class _CategoryTile extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
-            color: isSelected ? scheme.primary : scheme.outlineVariant,
+            color: isSelected ? color : scheme.outlineVariant,
             width: isSelected ? 2.5 : 1,
           ),
         ),
@@ -101,7 +103,7 @@ class _CategoryTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(category.icon, color: scheme.primary),
+                  CategoryBadge(category: category, size: 36),
                   const Spacer(),
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -116,7 +118,7 @@ class _CategoryTile extends StatelessWidget {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      Formatters.money(total),
+                      AmountPrivacy.money(context, total),
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -124,7 +126,7 @@ class _CategoryTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  ShareBar(share: share, height: 6),
+                  ShareBar(share: share, height: 6, color: color),
                 ],
               ),
             ),

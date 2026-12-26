@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../state/budget_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import 'amount_privacy.dart';
 
 class WeekChart extends StatelessWidget {
   const WeekChart({
@@ -39,8 +40,9 @@ class WeekChart extends StatelessWidget {
     if (day == null && weekTotal == 0) return const SizedBox.shrink();
 
     final summary = day == null
-        ? '${Formatters.money(weekTotal)} spent in the last 7 days'
-        : '${Formatters.money(store.spentOn(day))} spent, ${Formatters.day(day)}';
+        ? '${AmountPrivacy.money(context, weekTotal)} spent in the last 7 days'
+        : '${AmountPrivacy.money(context, store.spentOn(day))} spent, '
+              '${Formatters.day(day)}';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,7 +103,8 @@ class _DayBar extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isSelected,
-      label: '${Formatters.day(day)}, ${Formatters.money(total)} spent',
+      label:
+          '${Formatters.day(day)}, ${AmountPrivacy.money(context, total)} spent',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

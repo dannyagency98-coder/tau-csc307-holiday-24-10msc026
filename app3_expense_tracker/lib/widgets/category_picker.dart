@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/transaction.dart';
+import '../utils/category_colors.dart';
 import '../utils/category_icons.dart';
 
 class CategoryPicker extends StatelessWidget {
@@ -51,6 +52,7 @@ class _CategoryOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final color = category.colorIn(scheme);
     return Semantics(
       button: true,
       selected: isSelected,
@@ -64,15 +66,15 @@ class _CategoryOption extends StatelessWidget {
               width: 54,
               height: 54,
               decoration: BoxDecoration(
-                color: isSelected ? scheme.primary : scheme.surfaceContainer,
+                color: isSelected ? color : scheme.surfaceContainer,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: isSelected ? scheme.primary : scheme.outlineVariant,
+                  color: isSelected ? color : scheme.outlineVariant,
                 ),
               ),
               child: Icon(
                 category.icon,
-                color: isSelected ? scheme.onPrimary : scheme.primary,
+                color: isSelected ? scheme.surfaceContainer : color,
               ),
             ),
             const SizedBox(height: 6),
