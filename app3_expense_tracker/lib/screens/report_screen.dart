@@ -2,11 +2,15 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/month_report.dart';
+import '../services/share_service.dart';
+import '../services/transaction_sheet.dart';
 import '../state/budget_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/category_bars.dart';
 import '../widgets/month_header.dart';
+import '../widgets/month_trend.dart';
+import '../widgets/plum_app_bar.dart';
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key, required this.store});
@@ -18,8 +22,9 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
-  final _today = DateTime.now();
   late var _month = DateTime(_today.year, _today.month);
+
+  DateTime get _today => DateTime.now();
 
   bool get _isCurrentMonth {
     return _month.year == _today.year && _month.month == _today.month;
@@ -28,6 +33,15 @@ class _ReportScreenState extends State<ReportScreen> {
   void _changeMonth(int offset) {
     HapticFeedback.selectionClick();
     setState(() => _month = DateTime(_month.year, _month.month + offset));
+  }
+
+  void _export(BuildContext context) {
+    ShareService.file(
+      context,
+      name: 'holiday-budget.csv',
+      type: 'text/csv',
+      content: TransactionSheet.build(widget.store.transactions),
+    );
   }
 
   @override
@@ -46,20 +60,19 @@ class _ReportScreenState extends State<ReportScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.plum,
-        foregroundColor: Colors.white,
-        scrolledUnderElevation: 0,
-        systemOverlayStyle: SystemUiOverlayStyle.light,
-        title: const Text(
-          'Monthly report',
-          style: TextStyle(
-            fontFamily: 'Bricolage Grotesque',
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
+      appBar: PlumAppBar(
+        title: 'Monthly report',
+        actions: [
+          Builder(
+            builder: (context) => IconButton(
+              tooltip: 'Export transactions',
+              onPressed: widget.store.isEmpty ? null : () => _export(context),
+              disabledColor: AppColors.mauve,
+              icon: const Icon(Icons.ios_share_rounded),
+            ),
           ),
-        ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
@@ -79,9 +92,32 @@ class _ReportScreenState extends State<ReportScreen> {
                   constraints: const BoxConstraints(maxWidth: 560),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-                    child: report.isEmpty
-                        ? const _EmptyMonth()
-                        : _ReportDetails(report: report),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (report.isEmpty)
+                          const _EmptyMonth()
+                        else
+                          _ReportDetails(report: report),
+                        if (!widget.store.isEmpty) ...[
+                          const SizedBox(height: 24),
+                          const Text(
+                            'Last 6 months',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          MonthTrend(
+                            reports: widget.store.recentReports(now: _today),
+                            selected: _month,
+                            onSelected: (month) =>
+                                setState(() => _month = month),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -110,20 +146,39 @@ class _ReportDetails extends StatelessWidget {
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 16),
-          CategoryBars(report: report),
-          const SizedBox(height: 16),
-        ],
-        _Fact(label: 'Income', value: Formatters.money(report.earned)),
-        _Fact(
-          label: 'Daily average',
-          value: Formatters.money(report.dailyAverage.roundToDouble()),
-        ),
-        if (largest != null)
-          _Fact(
-            label: 'Biggest expense',
-            detail: largest.title,
-            value: Formatters.money(largest.amount),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+              child: CategoryBars(report: report),
+            ),
           ),
+          const SizedBox(height: 24),
+        ],
+        const Text(
+          'The month in short',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Column(
+            children: [
+              _Fact(label: 'Income', value: Formatters.money(report.earned)),
+              const Divider(height: 1),
+              _Fact(
+                label: 'Daily average',
+                value: Formatters.money(report.dailyAverage.roundToDouble()),
+              ),
+              if (largest != null) ...[
+                const Divider(height: 1),
+                _Fact(
+                  label: 'Biggest expense',
+                  detail: largest.title,
+                  value: Formatters.money(largest.amount),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -140,11 +195,8 @@ class _Fact extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final note = detail;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           Expanded(
