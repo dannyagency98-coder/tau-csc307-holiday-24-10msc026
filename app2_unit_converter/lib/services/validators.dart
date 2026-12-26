@@ -3,6 +3,7 @@ import 'gpa_calculator.dart';
 
 abstract final class Validators {
   static const maxCourseUnits = 12;
+  static const maxScore = 100;
   static const maxTotalUnits = 400;
   static const maxMeasurement = 1e15;
 
@@ -38,6 +39,18 @@ abstract final class Validators {
     if (units == null) return 'Whole number only';
     if (units < 1 || units > maxCourseUnits) return 'Use 1 to $maxCourseUnits';
     return null;
+  }
+
+  static String? score(String? input) {
+    if (input == null || input.trim().isEmpty) return null;
+    final score = int.tryParse(input.trim());
+    if (score == null) return 'Whole number only';
+    if (score < 0 || score > maxScore) return 'Use 0 to $maxScore';
+    return null;
+  }
+
+  static String? semesterName(String? input) {
+    return input == null || input.trim().isEmpty ? 'Enter a name' : null;
   }
 
   static String? previousCgpa(String? input) {

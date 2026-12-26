@@ -14,7 +14,10 @@ class ConversionStore extends ChangeNotifier {
   bool contains(SavedConversion conversion) => _saved.any(conversion.matches);
 
   Future<void> load() async {
-    _saved.addAll(await _storage.load());
+    final saved = await _storage.load();
+    _saved
+      ..clear()
+      ..addAll(saved);
     notifyListeners();
   }
 

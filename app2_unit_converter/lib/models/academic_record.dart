@@ -11,5 +11,9 @@ class AcademicRecord {
   final double cgpa;
   final int units;
 
+  bool matches(AcademicRecord? other) {
+    return cgpa == other?.cgpa && units == other?.units;
+  }
+
   Map<String, dynamic> toJson() => {'cgpa': cgpa, 'units': units};
 }

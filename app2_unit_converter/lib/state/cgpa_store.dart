@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/academic_record.dart';
 import '../models/course.dart';
+import '../models/semester.dart';
 import '../models/target_plan.dart';
 import '../services/cgpa_storage.dart';
 import '../services/gpa_calculator.dart';
@@ -11,10 +12,17 @@ class CgpaStore extends ChangeNotifier {
 
   final CgpaStorage _storage;
   final List<Course> _courses = [];
+  final List<Semester> _semesters = [];
   AcademicRecord? _previous;
   TargetPlan? _target;
 
   List<Course> get courses => List.unmodifiable(_courses);
+
+  List<Semester> get semesters => List.unmodifiable(_semesters);
+
+  bool get canReopenSemester {
+    return _semesters.isNotEmpty && _semesters.last.result.matches(_previous);
+  }
 
   AcademicRecord? get previous => _previous;
 
@@ -37,7 +45,14 @@ class CgpaStore extends ChangeNotifier {
   bool get hasResult => _courses.isNotEmpty || _previous != null;
 
   Future<void> load() async {
-    _courses.addAll(await _storage.loadCourses());
+    final courses = await _storage.loadCourses();
+    final semesters = await _storage.loadSemesters();
+    _courses
+      ..clear()
+      ..addAll(courses);
+    _semesters
+      ..clear()
+      ..addAll(semesters);
     _previous = await _storage.loadRecord();
     _target = await _storage.loadTarget();
     notifyListeners();
@@ -73,29 +88,40 @@ class CgpaStore extends ChangeNotifier {
     await _storage.saveRecord(record);
   }
 
-  Future<void> finishSemester() {
-    return restore(
-      const [],
-      AcademicRecord(
+  Future<void> finishSemester(String name) async {
+    final semester = Semester(
+      name: name,
+      courses: List.of(_courses),
+      result: AcademicRecord(
         cgpa: result,
         units: GpaCalculator.totalUnits(_courses) + (_previous?.units ?? 0),
       ),
+      before: _previous,
     );
+    _semesters.add(semester);
+    _courses.clear();
+    _previous = semester.result;
+    await _commitSemesters();
   }
 
-  Future<void> restore(List<Course> courses, AcademicRecord? previous) async {
-    _courses
-      ..clear()
-      ..addAll(courses);
-    _previous = previous;
-    await _commit();
-    await _storage.saveRecord(previous);
+  Future<void> reopenLastSemester() async {
+    if (!canReopenSemester) return;
+    final semester = _semesters.removeLast();
+    _courses.insertAll(0, semester.courses);
+    _previous = semester.before;
+    await _commitSemesters();
   }
 
   Future<void> setTarget(TargetPlan? target) async {
     _target = target;
     notifyListeners();
     await _storage.saveTarget(target);
+  }
+
+  Future<void> _commitSemesters() async {
+    await _commit();
+    await _storage.saveSemesters(_semesters);
+    await _storage.saveRecord(_previous);
   }
 
   Future<void> _commit() async {

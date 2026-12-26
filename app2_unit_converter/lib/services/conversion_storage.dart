@@ -7,6 +7,8 @@ import '../models/saved_conversion.dart';
 class ConversionStorage {
   static const _savedKey = 'savedConversions';
 
+  static const keys = [_savedKey];
+
   Future<List<SavedConversion>> load() async {
     final preferences = await SharedPreferences.getInstance();
     final source = preferences.getString(_savedKey);
